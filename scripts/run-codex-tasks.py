@@ -105,34 +105,23 @@ def check_clean_git(root: Path) -> None:
 
 
 def make_prompt(task: Task, backlog: Path) -> str:
-    return f"""Você está em uma NOVA sessão independente do Codex.
-    Trabalhe EXCLUSIVAMENTE na tarefa {task.id}. Não inicie outra tarefa nesta sessão.
-    Siga as instruções do projeto e leia a tarefa e seu critério de aceite em {backlog}.
-    Use o registro de progresso existente ou uma seção por tarefa no próprio backlog.
-    Confira git status/log e apenas arquivos técnicos relacionados. Respeite dependências.
-    PLANEJAMENTO OBRIGATÓRIO para toda tarefa, inclusive tarefas pequenas:
-    antes de alterar código ou testes, elabore um plano específico para {task.id}.
-    O plano deve listar objetivo/critério de aceite, etapas de implementação,
-    arquivos ou módulos envolvidos, testes/gates e possíveis bloqueios.
-    Marque {task.id} IN_PROGRESS e registre esse plano no registro de progresso
-    ANTES de iniciar a implementação, em resumo conciso suficiente para o handoff.
-    Mantenha o plano atualizado se o escopo mudar.
-    Não espere aprovação do plano para trabalho já autorizado; respeite as
-    autorizações humanas exigidas para captura, credenciais, custos e permissões.
-    Somente depois de registrar o plano, implemente e execute os testes/gates aplicáveis.
-    NÃO marque DONE sem evidências reais. Registre estado e aceite em {backlog};
-    mantenha no registro de progresso somente resultados/limites essenciais e próximo passo.
-    Ponha evidências detalhadas em arquivos especializados e ligue-os pela tarefa.
-    Se os critérios passarem, marque {task.id} DONE em {backlog}; faça commit local
-    contendo as mudanças de código, testes e documentos, com {task.id} no título.
-    Esta execução usa workspace-write com --approve-for-me. O diretório .git
-    permanece protegido; para git add/commit autorizados, solicite a escalada
-    pelo mecanismo de aprovação do Codex quando necessário. A revisão automática
-    decide a autorização; não altere permissões, locks ou regras para contorná-la.
-    Se a aprovação for negada ou indisponível, registre o motivo e BLOCKED, e pare.
-    Nunca faça push, deploy, instalação privilegiada, bypass de sandbox nem habilite
-    gastos/chaves sem autorização. Se bloquear, registre BLOCKED e encerre.
-    Depois do commit local de {task.id}, ENCERRE: NÃO comece a próxima tarefa.
+    return f"""Execute somente a tarefa {task.id} nesta sessão.
+    Leia sua descrição e aceite em {backlog}, as instruções do projeto e apenas
+    o contexto necessário. Respeite dependências e confira o estado Git.
+    Marque IN_PROGRESS e registre um plano de 1 a 3 passos no progresso existente
+    ou no próprio backlog. Prossiga com o trabalho autorizado.
+    Implemente o mínimo para cumprir o aceite. Reutilize o código existente.
+    Valide com a menor verificação suficiente: execução manual, comando pontual
+    ou testes existentes relevantes. Crie testes automatizados apenas quando
+    exigidos pelo aceite ou necessários para cobrir um risco concreto.
+    Encerre a verificação quando houver evidência suficiente.
+    Registre brevemente o resultado e a evidência no progresso, junto de limites
+    ou bloqueios relevantes. Marque DONE somente com o aceite comprovado.
+    Faça commit local com {task.id} no título e deixe a árvore limpa.
+    Use o mecanismo de aprovação do Codex para solicitar a escalada quando
+    necessária para git add/commit. Respeite o sandbox e as autorizações do usuário.
+    Se houver bloqueio ou aprovação negada, registre motivo e BLOCKED e encerre.
+    Encerre a sessão após esta tarefa.
     """
 
 

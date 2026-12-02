@@ -41,6 +41,8 @@ python3 scripts/run-codex-tasks.py
 
 ## Progresso
 
-Antes de implementar cada tarefa, adicionar aqui uma seção com seu ID, plano breve, arquivos envolvidos, verificação e bloqueios. Ao concluir, atualizar a linha da tabela e registrar evidências e próximo passo.
+Antes de implementar cada tarefa, registrar aqui seu ID e um plano de 1 a 3 passos. Ao concluir, atualizar a tabela e anotar brevemente o resultado, a verificação realizada e eventuais bloqueios.
+
+Para esta POC, usar a menor verificação suficiente para comprovar o aceite, incluindo testes manuais ou comandos pontuais. Criar testes automatizados somente quando exigidos pelo aceite ou necessários para cobrir um risco concreto. Os cenários de validação previstos nas tarefas continuam sendo os critérios para concluí-las.
 
 Todas as tarefas aguardam início.
