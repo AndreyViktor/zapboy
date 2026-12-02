@@ -24,7 +24,7 @@ python3 scripts/run-codex-tasks.py
 
 | ID | Estado | Dependências | Tarefa | Ação mínima | Critério de conclusão |
 |---|---|---|---|---|---|
-| T01a | BLOCKED | — | Confirmar acessos | Conferir app, portfólio e qualificação como Tech Provider ou Solution Partner. Iniciar a verificação da empresa e solicitar no App Review o acesso avançado a `whatsapp_business_management` e `whatsapp_business_messaging` assim que houver demonstração. | Pendências identificadas e dois pilotos externos autorizados pelos titulares, um com número existente elegível e não crítico, outro com número novo. |
+| T01a | DONE | — | Confirmar acessos | Criar app com caso de uso WhatsApp, selecionar a rota Independent Tech Provider, verificar a empresa e validar envio e recebimento no número de teste da Meta. Registrar App Review e autorização dos pilotos como gates posteriores. | Empresa aprovada pela Meta e mensagem de teste enviada e recebida. App Review fica para depois da demonstração da integração. Autorizações dos dois pilotos ficam para T06. |
 | T01b | TODO | — | Publicar a base | Configurar Facebook Login for Business e fixar a versão da Graph API. Publicar em HTTPS a tela de login e conexão, a política de privacidade, o callback de exclusão e o webhook. | O usuário vê o botão **Conectar WhatsApp** e o estado da conexão. Webhook verificado pela Meta, assinatura inválida rejeitada e configuração documentada. |
 | T02 | TODO | T01a, T01b | Autorizar o número | Confirmar a v5 na conta e abrir o Embedded Signup. Validar a origem do evento e vincular código e sessão ao titular autenticado. [Guia da v5](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-5) | O titular escolhe o número existente. Cancelamento ou erro permitem nova tentativa com a conexão inativa. |
 | T03 | TODO | T02 | Ativar no servidor | Trocar o código, guardar o token criptografado e fora dos logs. Vincular portfólio, conta de mensagens e número à empresa. Inscrever o app nos webhooks da conta. Registrar o número apenas no fluxo padrão, quando exigido. | A conexão só aparece como ativa após validar permissões, inscrição, número e pagamento aplicável. |
@@ -35,7 +35,7 @@ python3 scripts/run-codex-tasks.py
 
 ## Orientações para o planejamento
 
-- **T01a** registra os acessos disponíveis, as pendências e os pilotos autorizados. A submissão do App Review ocorre assim que a demonstração estiver disponível. A aprovação externa é necessária para T06. Registrar qualquer acesso ausente que impeça uma tarefa.
+- **T01a** concluída: app e caso de uso configurados, empresa verificada, rota Independent Tech Provider iniciada, envio e recebimento testados no número da Meta. App Review exige a demonstração da integração e permanece para etapa posterior. Autorização e elegibilidade dos números dos pilotos são gates de T06.
 - **T03** inclui o procedimento de sincronização de coexistência descrito no roadmap. Usar dados de teste e registrar o resultado da recusa de compartilhamento do histórico.
 - **T06** registra 10/10 respostas entregues por negócio, replay sem duplicatas, isolamento entre empresas, recuperação e pausa e retomada no celular. Medir o onboarding com meta de até 10 minutos por titular elegível e registrar esperas externas separadamente. Encerrar com GO, PIVOT, NO-GO ou decisão adiada, conforme os critérios do roadmap.
 
@@ -45,13 +45,6 @@ Antes de implementar cada tarefa, registrar aqui seu ID e um plano de 1 a 3 pass
 
 Para esta POC, usar a menor verificação suficiente para comprovar o aceite, incluindo testes manuais ou comandos pontuais. Criar testes automatizados somente quando exigidos pelo aceite ou necessários para cobrir um risco concreto. Os cenários de validação previstos nas tarefas continuam sendo os critérios para concluí-las.
 
-### T01a · Confirmar acessos
+### T01a · Confirmar acessos — concluída
 
-Plano de execução
-
-1. Conferir o acesso ao app e ao portfólio Meta, a qualificação como provedor e a situação da verificação da empresa e do App Review.
-2. Conferir a autorização de cada titular e se os números atendem aos perfis dos dois pilotos.
-
-A revisão dos arquivos listados por `git ls-files` encontrou apenas os requisitos dos pilotos na especificação e no roadmap. Para o número existente de WhatsApp Business, faltam a autorização do titular e a confirmação de que o número é elegível e não crítico. Para o número novo, falta a autorização do segundo titular.
-
-Falta acesso autenticado ao painel da Meta nesta sessão para confirmar o app, o portfólio e a qualificação como Tech Provider ou Solution Partner, e para consultar ou iniciar a verificação da empresa. A solicitação de acesso avançado a `whatsapp_business_management` e `whatsapp_business_messaging` no App Review aguarda a demonstração prevista no projeto.
+Empresa verificada no painel Meta. App criado com o caso de uso Conectar no WhatsApp e rota Independent Tech Provider. O número de teste enviou e recebeu mensagem, com eventos de webhook de teste exibidos no painel. A análise do app ainda não foi enviada. Autorizações e elegibilidade dos pilotos externos ficam para T06.
