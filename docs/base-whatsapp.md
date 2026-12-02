@@ -1,0 +1,33 @@
+# Base da integração WhatsApp
+
+## Serviço
+
+Execute `node src/server.mjs` com Node.js 20 ou superior. A aplicação usa apenas módulos nativos. Configure as variáveis no ambiente do serviço. Mantenha a senha, o segredo do app e o token de verificação no gerenciador de segredos da hospedagem.
+
+| Variável | Valor |
+|---|---|
+| `PUBLIC_ORIGIN` | Origem HTTPS pública do projeto, sem caminho. Para uso local, por exemplo, `http://127.0.0.1:3000`. |
+| `META_APP_ID` | ID numérico do app Meta criado na T01a. |
+| `META_APP_SECRET` | Segredo desse app. Valida os webhooks e os pedidos de exclusão. |
+| `WEBHOOK_VERIFY_TOKEN` | Token aleatório escolhido pelo operador. Usar o mesmo valor na verificação do painel Meta. |
+| `POC_USER` e `POC_PASSWORD` | Usuário e senha de acesso à tela do piloto por autenticação HTTP Basic. |
+| `HOST` e `PORT` | Endereço e porta internos. Os padrões são `127.0.0.1` e `3000`. |
+
+Na hospedagem, encaminhe a origem HTTPS para a porta interna do serviço, com certificado válido e o corpo das requisições intacto. A porta HTTP deve ficar restrita ao proxy. Configure os logs de acesso para omitir a query, os cabeçalhos de autenticação e o corpo das requisições.
+
+## Configuração no painel Meta
+
+1. No app da T01a, em **Configurações básicas**, cadastre o domínio da hospedagem, a URL da política em `/privacidade` e o callback de exclusão em `/exclusao`. Use URLs absolutas sob `PUBLIC_ORIGIN`. O callback recebe o formulário `signed_request` e devolve `url` e `confirmation_code`. O link mostra o resultado ao titular. [Callback de exclusão da Meta](https://developers.facebook.com/documentation/development/create-an-app/app-dashboard/data-deletion-callback)
+2. Em **Facebook Login for Business**, habilite o login OAuth de cliente e web, HTTPS, OAuth em navegador incorporado, modo estrito de redirecionamento e login com o SDK JavaScript. Cadastre o domínio na lista do SDK e a URL absoluta de `/conexao` nos redirecionamentos OAuth válidos. Em **Configurações**, crie ou selecione a configuração **WhatsApp Embedded Signup** e confira as permissões `whatsapp_business_management` e `whatsapp_business_messaging`. Guarde o ID da configuração para a T02. O SDK na tela de conexão fixa a Graph API em `v27.0`. [Configuração do Login for Business](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/implementation/) · [Versões da Graph API](https://developers.facebook.com/docs/graph-api/guides/versioning)
+3. Em **Casos de uso → Conectar no WhatsApp → Personalizar → Configuração**, informe a URL absoluta de `/webhook` e o valor de `WEBHOOK_VERIFY_TOKEN`. Clique em **Verificar e salvar**. Registre no progresso a URL pública e a confirmação do painel quando ele aceitar o desafio e exibir os campos de assinatura. [Verificação do webhook pela Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint/)
+
+## Conferência
+
+Abra `/`, clique em **Entrar** e autentique-se. Em `/conexao`, o estado inicial é **Inativa**. O botão **Conectar WhatsApp** fica desabilitado até a implementação da autorização do número na T02.
+
+Para conferir a rejeição de um evento com assinatura inválida, execute o comando contra a origem configurada. O resultado esperado é `403`.
+
+```sh
+curl -sS -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
+  -H 'X-Hub-Signature-256: sha256=invalida' --data '{}' "$PUBLIC_ORIGIN/webhook"
+```
