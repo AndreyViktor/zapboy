@@ -24,7 +24,7 @@ python3 scripts/run-codex-tasks.py
 
 | ID | Estado | Dependências | Tarefa | Ação mínima | Critério de conclusão |
 |---|---|---|---|---|---|
-| T01a | TODO | — | Confirmar acessos | Conferir app, portfólio e qualificação como Tech Provider ou Solution Partner. Iniciar a verificação da empresa e solicitar no App Review o acesso avançado a `whatsapp_business_management` e `whatsapp_business_messaging` assim que houver demonstração. | Pendências identificadas e dois pilotos externos autorizados pelos titulares, um com número existente elegível e não crítico, outro com número novo. |
+| T01a | BLOCKED | — | Confirmar acessos | Conferir app, portfólio e qualificação como Tech Provider ou Solution Partner. Iniciar a verificação da empresa e solicitar no App Review o acesso avançado a `whatsapp_business_management` e `whatsapp_business_messaging` assim que houver demonstração. | Pendências identificadas e dois pilotos externos autorizados pelos titulares, um com número existente elegível e não crítico, outro com número novo. |
 | T01b | TODO | — | Publicar a base | Configurar Facebook Login for Business e fixar a versão da Graph API. Publicar em HTTPS a tela de login e conexão, a política de privacidade, o callback de exclusão e o webhook. | O usuário vê o botão **Conectar WhatsApp** e o estado da conexão. Webhook verificado pela Meta, assinatura inválida rejeitada e configuração documentada. |
 | T02 | TODO | T01a, T01b | Autorizar o número | Confirmar a v5 na conta e abrir o Embedded Signup. Validar a origem do evento e vincular código e sessão ao titular autenticado. [Guia da v5](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-5) | O titular escolhe o número existente. Cancelamento ou erro permitem nova tentativa com a conexão inativa. |
 | T03 | TODO | T02 | Ativar no servidor | Trocar o código, guardar o token criptografado e fora dos logs. Vincular portfólio, conta de mensagens e número à empresa. Inscrever o app nos webhooks da conta. Registrar o número apenas no fluxo padrão, quando exigido. | A conexão só aparece como ativa após validar permissões, inscrição, número e pagamento aplicável. |
@@ -45,4 +45,13 @@ Antes de implementar cada tarefa, registrar aqui seu ID e um plano de 1 a 3 pass
 
 Para esta POC, usar a menor verificação suficiente para comprovar o aceite, incluindo testes manuais ou comandos pontuais. Criar testes automatizados somente quando exigidos pelo aceite ou necessários para cobrir um risco concreto. Os cenários de validação previstos nas tarefas continuam sendo os critérios para concluí-las.
 
-Todas as tarefas aguardam início.
+### T01a · Confirmar acessos
+
+Plano de execução
+
+1. Conferir o acesso ao app e ao portfólio Meta, a qualificação como provedor e a situação da verificação da empresa e do App Review.
+2. Conferir a autorização de cada titular e se os números atendem aos perfis dos dois pilotos.
+
+A revisão dos arquivos listados por `git ls-files` encontrou apenas os requisitos dos pilotos na especificação e no roadmap. Para o número existente de WhatsApp Business, faltam a autorização do titular e a confirmação de que o número é elegível e não crítico. Para o número novo, falta a autorização do segundo titular.
+
+Falta acesso autenticado ao painel da Meta nesta sessão para confirmar o app, o portfólio e a qualificação como Tech Provider ou Solution Partner, e para consultar ou iniciar a verificação da empresa. A solicitação de acesso avançado a `whatsapp_business_management` e `whatsapp_business_messaging` no App Review aguarda a demonstração prevista no projeto.
