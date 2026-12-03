@@ -26,7 +26,7 @@ python3 scripts/run-codex-tasks.py
 |---|---|---|---|---|---|
 | T01a | DONE | — | Confirmar acessos | Criar app com caso de uso WhatsApp, selecionar a rota Independent Tech Provider, verificar a empresa e validar envio e recebimento no número de teste da Meta. Registrar App Review e autorização dos pilotos como gates posteriores. | Empresa aprovada pela Meta e mensagem de teste enviada e recebida. App Review fica para depois da demonstração da integração. Autorizações dos dois pilotos ficam para T06. |
 | T01b | DONE | — | Publicar a base | Preparar a tela e o serviço local, configurar o túnel HTTPS do ngrok e verificar no app Meta o webhook, o OAuth e os URLs necessários. | Política e webhook acessíveis por HTTPS. Callback verificado pela Meta. OAuth com HTTPS, SDK JavaScript, domínio e URI autorizados. Tela com botão e estado inicial da conexão. |
-| T02 | TODO | T01a, T01b | Autorizar o número | Confirmar a v5 na conta e abrir o Embedded Signup. Validar a origem do evento e vincular código e sessão ao titular autenticado. [Guia da v5](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-5) | O titular escolhe o número existente. Cancelamento ou erro permitem nova tentativa com a conexão inativa. |
+| T02 | BLOCKED | T01a, T01b | Autorizar o número | Confirmar a v5 na conta e abrir o Embedded Signup. Validar a origem do evento e vincular código e sessão ao titular autenticado. [Guia da v5](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-5) | O titular escolhe o número existente. Cancelamento ou erro permitem nova tentativa com a conexão inativa. |
 | T03 | TODO | T02 | Ativar no servidor | Trocar o código, guardar o token criptografado e fora dos logs. Vincular portfólio, conta de mensagens e número à empresa. Inscrever o app nos webhooks da conta. Registrar o número apenas no fluxo padrão, quando exigido. | A conexão só aparece como ativa após validar permissões, inscrição, número e pagamento aplicável. |
 | T04a | TODO | T03 | Enviar uma resposta fixa | Identificar o negócio pelo número, deduplicar pelo ID da mensagem recebida e responder pela Cloud API. | O webhook confirma a entrega. Repetir o evento gera zero respostas adicionais. |
 | T04b | TODO | T04a | Assumir pelo celular | Ao receber `smb_message_echoes` de uma resposta humana, pausar apenas aquela conversa. Permitir retomada explícita. | A próxima mensagem fica para o titular. Depois da retomada, uma nova mensagem recebe uma resposta automática. |
@@ -60,3 +60,15 @@ O serviço Node implementa o login do piloto, o estado inicial da conexão, a po
 Em 02/12/2026, uma execução HTTP em loopback confirmou a política pública, a tela protegida (`401` sem credencial) e o botão **Conectar WhatsApp** com estado **Inativa** após o login. O webhook devolveu o desafio literal (`200`), recusou o token errado (`403`), aceitou um POST assinado (`200`) e recusou o corpo alterado com a mesma assinatura (`403`). O callback de exclusão recusou um pedido inválido (`403`) e devolveu um comprovante consultável para o pedido assinado (`200`).
 
 O ngrok CLI está autenticado e publica o servidor local. A política de privacidade e o webhook foram acessados pela URL HTTPS. A Meta aceitou e salvou o callback do webhook. Login OAuth do cliente e Web, HTTPS, modo estrito, OAuth em navegador incorporado e SDK JavaScript foram habilitados. O domínio ngrok, URI `/conexao` e URL `/exclusao` foram cadastrados. O modelo recomendado de configuração WhatsApp Embedded Signup foi criado. O App Review não foi enviado.
+
+### T02 · Autorizar o número
+
+1. Conferir a configuração disponível no piloto e os parâmetros oficiais do Embedded Signup v5 para o número existente.
+2. Abrir o cadastro a partir da tela autenticada e associar o código e o evento de sessão ao titular, mantendo a conexão inativa.
+3. Verificar a escolha do número e a nova tentativa após cancelamento ou erro. Registrar a evidência e as etapas que dependerem do titular.
+
+Em 03/12/2026, o piloto passou a solicitar o Embedded Signup v5 com o ID de configuração do app. O servidor associa o código e os identificadores da sessão ao login em uma tentativa de uso único. O túnel HTTPS entregou o script publicado (`200`) com a inspeção local de requisições desativada.
+
+Em loopback, com SDK e dados fictícios, o servidor aceitou o evento de coexistência e o código nas duas ordens (`204`). A tela ignorou um evento de outra origem. Cancelamento e erro descartaram o código e permitiram nova tentativa com a conexão **Inativa**. O servidor recusou reenvio (`409`), ausência de login (`401`) e origem HTTP divergente (`403`).
+
+**Bloqueio.** Falta a confirmação do titular de que escolheu o número existente na conta Meta e viu **Autorização do número existente recebida** no Zapboy. Essa confirmação comprova o uso da v5 na conta do piloto.

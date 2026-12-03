@@ -6,10 +6,10 @@ Execute `node --env-file=.env src/server.mjs` com Node.js 20 ou superior. A apli
 
 ## Túnel HTTPS local com ngrok
 
-Para a POC, não é necessário publicar em uma hospedagem. Instale e autentique a CLI do ngrok na máquina do desenvolvedor. Inicie o túnel para a porta local `3000` com `ngrok http 3000` e copie a origem HTTPS que o ngrok exibir. Use essa origem em `PUBLIC_ORIGIN` ao iniciar o serviço. A origem encaminha as requisições da Meta para o servidor local enquanto o túnel e o servidor estiverem ativos. Se o endereço temporário mudar, atualize as URLs cadastradas no painel Meta.
+Para a POC, não é necessário publicar em uma hospedagem. Instale e autentique a CLI do ngrok na máquina do desenvolvedor. Inicie o túnel para a porta local `3000` com a inspeção desativada para manter as credenciais e o código de autorização fora do histórico de requisições. Copie a origem HTTPS que o ngrok exibir e use-a em `PUBLIC_ORIGIN` ao iniciar o serviço. A origem encaminha as requisições da Meta para o servidor local enquanto o túnel e o servidor estiverem ativos. Se o endereço temporário mudar, atualize as URLs cadastradas no painel Meta.
 
 ```sh
-ngrok http 3000
+ngrok http 3000 --inspect=false
 ```
 
 Mantenha o token de autenticação da conta na configuração local da CLI. Não o coloque neste repositório nem compartilhe em capturas. Consulte [instalação e configuração oficiais do ngrok](https://ngrok.com/download/mac-os).
@@ -18,6 +18,7 @@ Mantenha o token de autenticação da conta na configuração local da CLI. Não
 |---|---|
 | `PUBLIC_ORIGIN` | Origem HTTPS pública do projeto, sem caminho. Para uso local, por exemplo, `http://127.0.0.1:3000`. |
 | `META_APP_ID` | ID numérico do app Meta criado na T01a. |
+| `META_CONFIG_ID` | ID numérico da configuração WhatsApp Embedded Signup do app. Habilita o cadastro na tela do piloto. |
 | `META_APP_SECRET` | Segredo desse app. Valida os webhooks e os pedidos de exclusão. |
 | `WEBHOOK_VERIFY_TOKEN` | Token aleatório escolhido pelo operador. Usar o mesmo valor na verificação do painel Meta. |
 | `POC_USER` e `POC_PASSWORD` | Usuário e senha de acesso à tela do piloto por autenticação HTTP Basic. |
@@ -33,7 +34,7 @@ Com ngrok, o túnel encaminha a origem HTTPS para a porta local do serviço e pr
 
 ## Conferência
 
-Abra `/`, clique em **Entrar** e autentique-se. Em `/conexao`, o estado inicial é **Inativa**. O botão **Conectar WhatsApp** fica desabilitado até a implementação da autorização do número na T02.
+Abra `/`, clique em **Entrar** e autentique-se. Em `/conexao`, clique em **Conectar WhatsApp** e escolha, na janela da Meta, a opção de conectar seu número existente do WhatsApp Business. Siga a confirmação no celular e clique em **Concluir** na janela da Meta. O Zapboy confirma o recebimento da autorização e exibe a conexão como **Inativa**. Se cancelar ou ocorrer um erro, **Tentar novamente** abre uma nova tentativa para o mesmo login. O cadastro solicita a v5, que oferece a coexistência por padrão. [Guia da Meta para a v5](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-5)
 
 Para conferir a rejeição de um evento com assinatura inválida, execute o comando contra a origem configurada. O resultado esperado é `403`.
 

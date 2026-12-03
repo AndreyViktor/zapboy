@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { connectionPage, deletionStatusPage, loginPage, privacyPage } from "./pages.mjs";
 
@@ -15,15 +16,37 @@ if ((!localHttp && origin.protocol !== "https:") || origin.href !== origin.origi
 }
 const appId = required("META_APP_ID");
 if (!/^\d+$/.test(appId)) throw new Error("META_APP_ID deve ser numérico.");
+const configId = /^\d+$/.test(process.env.META_CONFIG_ID ?? "") ? process.env.META_CONFIG_ID : "";
 const appSecret = required("META_APP_SECRET");
 const verifyToken = required("WEBHOOK_VERIFY_TOKEN");
-const credentials = Buffer.from(`${required("POC_USER")}:${required("POC_PASSWORD")}`).toString("base64");
+const pilotUser = required("POC_USER");
+const credentials = Buffer.from(`${pilotUser}:${required("POC_PASSWORD")}`).toString("base64");
 const receiptKey = createHmac("sha256", appSecret).update("zapboy:recibo-de-exclusao").digest();
+const signupScript = readFileSync(new URL("./signup.js", import.meta.url), "utf8");
+const attempts = new Map();
 
 function matches(actual, expected) {
   const left = Buffer.from(actual ?? "");
   const right = Buffer.from(expected);
   return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function storeAttempt(id, value, lifetime) {
+  clearTimeout(attempts.get(id)?.timer);
+  const timer = setTimeout(() => attempts.delete(id), lifetime).unref();
+  attempts.set(id, { ...value, timer });
+}
+
+function signupSession(message) {
+  if (message?.type !== "WA_EMBEDDED_SIGNUP" || !message.data) return null;
+  const existingNumber = message.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING";
+  if (!existingNumber && message.event !== "FINISH") return null;
+  const { business_id, phone_number_id, messaging_account_ids, primary_waac_ids = [], is_on_biz_app } = message.data;
+  const isId = (value) => typeof value === "string" && /^\d+$/.test(value);
+  const isIdList = (value) => Array.isArray(value) && value.every(isId);
+  if (is_on_biz_app !== existingNumber || !isId(business_id) || !isId(phone_number_id) ||
+      !isIdList(messaging_account_ids) || !messaging_account_ids.length || !isIdList(primary_waac_ids)) return null;
+  return { business_id, phone_number_id, messaging_account_ids, primary_waac_ids, is_on_biz_app };
 }
 
 function receiptSignature(code) {
@@ -45,7 +68,7 @@ function validDeletionRequest(body) {
   }
 }
 
-async function readForm(request) {
+async function readBody(request) {
   const chunks = [];
   let size = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
@@ -68,17 +91,47 @@ async function handle(request, response) {
     response.end(body);
   }
 
+  if (pathname === "/conexao") {
+    const token = /^Basic (\S+)$/i.exec(request.headers.authorization ?? "")?.[1];
+    const owner = matches(token, credentials) ? pilotUser : null;
+    if (!owner) {
+      response.setHeader("WWW-Authenticate", 'Basic realm="Zapboy", charset="UTF-8"');
+      return send(401, "Entre com as credenciais do piloto.");
+    }
+    if (request.method === "GET") {
+      const id = configId ? randomBytes(24).toString("hex") : "";
+      if (id) storeAttempt(id, { owner }, 30 * 60_000);
+      return send(200, connectionPage(appId, configId, id), "text/html");
+    }
+    if (request.method === "POST") {
+      if (request.headers.origin !== origin.origin) return send(403, "Origem inválida.");
+      if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
+        return send(415, "Envie a autorização como JSON.");
+      }
+      const body = await readBody(request);
+      if (!body) return send(413, "Autorização muito grande.");
+      let payload;
+      try {
+        payload = JSON.parse(body.toString("utf8"));
+      } catch {
+        return send(400, "JSON inválido.");
+      }
+      const attempt = attempts.get(payload?.attemptId);
+      if (!attempt || attempt.owner !== owner || attempt.code) return send(409, "Inicie uma nova tentativa.");
+      const session = signupSession(payload.session);
+      if (!session || typeof payload.code !== "string" || !payload.code.trim()) {
+        return send(400, "Autorização incompleta.");
+      }
+      storeAttempt(payload.attemptId, { owner, code: payload.code, session }, 30_000);
+      return send(204);
+    }
+  }
+
   switch (`${request.method} ${pathname}`) {
     case "GET /":
       return send(200, loginPage, "text/html");
-    case "GET /conexao": {
-      const token = /^Basic (\S+)$/i.exec(request.headers.authorization ?? "")?.[1];
-      if (!matches(token, credentials)) {
-        response.setHeader("WWW-Authenticate", 'Basic realm="Zapboy", charset="UTF-8"');
-        return send(401, "Entre com as credenciais do piloto.");
-      }
-      return send(200, connectionPage(appId), "text/html");
-    }
+    case "GET /signup.js":
+      return send(200, signupScript, "text/javascript");
     case "GET /privacidade":
       return send(200, privacyPage, "text/html");
     case "GET /webhook": {
@@ -98,7 +151,7 @@ async function handle(request, response) {
       return send(200, "OK");
     }
     case "POST /exclusao": {
-      const form = await readForm(request);
+      const form = await readBody(request);
       if (!form) return send(413, "Formulário muito grande.");
       if (!validDeletionRequest(form)) return send(403, "Solicitação inválida.");
       const code = randomBytes(12).toString("hex");

@@ -29,31 +29,32 @@ export const loginPage = page("Acesso ao Zapboy", `
   <p>Entre com as credenciais do piloto para ver a conexão do WhatsApp.</p>
   <a class="action" href="/conexao">Entrar</a>`);
 
-export function connectionPage(appId) {
+export function connectionPage(appId, configId, attemptId) {
   return page("Conexão do WhatsApp", `
     <p>Estado da conexão: <strong>Inativa</strong></p>
-    <button type="button" disabled>Conectar WhatsApp</button>
-    <p>A autorização do número ainda está indisponível neste piloto.</p>
-    <script>
-      window.fbAsyncInit = function () {
-        FB.init({ appId: "${appId}", version: "v27.0", xfbml: false, autoLogAppEvents: false });
-      };
-    </script>
-    <script async defer crossorigin="anonymous" src="https://connect.facebook.net/pt_BR/sdk.js"></script>`);
+    <button class="action" id="connect" type="button" disabled
+      data-app-id="${appId}" data-config-id="${configId}" data-attempt-id="${attemptId}">Conectar WhatsApp</button>
+    ${configId ? `
+    <p id="signup-status" role="status">Na janela da Meta, escolha conectar o número que você já usa no WhatsApp Business.</p>
+    <a href="/conexao" id="retry" target="_blank" rel="noopener" hidden>Tentar novamente</a>
+    <script defer src="/signup.js"></script>
+    <script defer id="meta-sdk" crossorigin="anonymous" src="https://connect.facebook.net/pt_BR/sdk.js"></script>`
+    : "<p>A configuração do cadastro da Meta está indisponível.</p>"}`);
 }
 
 export const privacyPage = page("Política de privacidade", `
   <p>O Zapboy usa as credenciais do piloto para controlar o acesso à tela de conexão.
   Essa tela carrega o SDK da Meta, que recebe dados técnicos do navegador, como o endereço IP.</p>
-  <p>O servidor verifica as notificações de teste do WhatsApp em memória e descarta seu conteúdo.
-  Nesta fase, o Zapboy não armazena mensagens, números de telefone nem identificadores de usuários da Meta.</p>
+  <p>Ao autorizar o número, o Zapboy guarda em memória por até 30 segundos o código de autorização
+  e os identificadores do negócio, das contas e do número, associados ao login do piloto.
+  O servidor verifica as notificações do WhatsApp em memória e descarta seu conteúdo.</p>
   <h2>Exclusão de dados</h2>
   <p>Em Aplicativos e sites nas configurações do Facebook, remova o Zapboy, abra os detalhes
   do aplicativo removido e envie o pedido de exclusão. A Meta recebe um código de confirmação e
   um link para consultar o resultado.</p>`);
 
 export function deletionStatusPage(code) {
-  return page("Exclusão concluída", `
+  return page("Pedido de exclusão recebido", `
     <p>Código de confirmação: <strong>${code}</strong></p>
-    <p>O Zapboy recebeu o pedido. Não havia dados da Meta armazenados para esse usuário.</p>`);
+    <p>Os dados temporários de autorização expiram em até 30 segundos.</p>`);
 }
