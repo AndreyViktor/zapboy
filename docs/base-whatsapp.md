@@ -4,6 +4,16 @@
 
 Execute `node src/server.mjs` com Node.js 20 ou superior. A aplicação usa apenas módulos nativos. Configure as variáveis no ambiente do serviço. Mantenha a senha, o segredo do app e o token de verificação no gerenciador de segredos da hospedagem.
 
+## Túnel HTTPS local com ngrok
+
+Para a POC, não é necessário publicar em uma hospedagem. Instale e autentique a CLI do ngrok na máquina do desenvolvedor. Inicie o túnel para a porta local `3000` com `ngrok http 3000` e copie a origem HTTPS que o ngrok exibir. Use essa origem em `PUBLIC_ORIGIN` ao iniciar o serviço. A origem encaminha as requisições da Meta para o servidor local enquanto o túnel e o servidor estiverem ativos. Se o endereço temporário mudar, atualize as URLs cadastradas no painel Meta.
+
+```sh
+ngrok http 3000
+```
+
+Mantenha o token de autenticação da conta na configuração local da CLI. Não o coloque neste repositório nem compartilhe em capturas. Consulte [instalação e configuração oficiais do ngrok](https://ngrok.com/download/mac-os).
+
 | Variável | Valor |
 |---|---|
 | `PUBLIC_ORIGIN` | Origem HTTPS pública do projeto, sem caminho. Para uso local, por exemplo, `http://127.0.0.1:3000`. |
@@ -13,7 +23,7 @@ Execute `node src/server.mjs` com Node.js 20 ou superior. A aplicação usa apen
 | `POC_USER` e `POC_PASSWORD` | Usuário e senha de acesso à tela do piloto por autenticação HTTP Basic. |
 | `HOST` e `PORT` | Endereço e porta internos. Os padrões são `127.0.0.1` e `3000`. |
 
-Na hospedagem, encaminhe a origem HTTPS para a porta interna do serviço, com certificado válido e o corpo das requisições intacto. A porta HTTP deve ficar restrita ao proxy. Configure os logs de acesso para omitir a query, os cabeçalhos de autenticação e o corpo das requisições.
+Com ngrok, o túnel encaminha a origem HTTPS para a porta local do serviço e preserva o corpo das requisições. Configure os logs de acesso para omitir a query, os cabeçalhos de autenticação e o corpo das requisições.
 
 ## Configuração no painel Meta
 

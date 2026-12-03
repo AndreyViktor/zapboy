@@ -53,10 +53,10 @@ Empresa verificada no painel Meta. App criado com o caso de uso Conectar no What
 
 1. Conferir o destino HTTPS e a configuração disponível para o app Meta. Escolher uma versão suportada da Graph API.
 2. Implementar a tela de conexão, a política de privacidade, o callback de exclusão e o webhook. Documentar a configuração.
-3. Validar as rotas e a assinatura, publicar no destino do projeto e registrar a verificação do webhook pela Meta ou o bloqueio encontrado.
+3. Validar as rotas e a assinatura pelo túnel ngrok, configurar as URLs no app Meta e registrar a verificação do webhook ou o bloqueio encontrado.
 
 O serviço Node implementa o login do piloto, o estado inicial da conexão, a política, o callback de exclusão e o webhook. O SDK usa a Graph API `v27.0`. [Configuração da base](base-whatsapp.md)
 
 Em 02/12/2026, uma execução HTTP em loopback confirmou a política pública, a tela protegida (`401` sem credencial) e o botão **Conectar WhatsApp** com estado **Inativa** após o login. O webhook devolveu o desafio literal (`200`), recusou o token errado (`403`), aceitou um POST assinado (`200`) e recusou o corpo alterado com a mesma assinatura (`403`). O callback de exclusão recusou um pedido inválido (`403`) e devolveu um comprovante consultável para o pedido assinado (`200`).
 
-A sessão não dispõe de destino HTTPS com acesso de implantação, das credenciais reais do app da T01a nem de acesso ao painel Meta. Faltam a publicação, a configuração de Facebook Login for Business no app e a confirmação do webhook por **Verificar e salvar** no painel.
+O ngrok CLI foi instalado. A configuração local ainda não tem o token da conta. Para concluir, autenticar a CLI localmente, iniciar o túnel para a porta 3000, configurar `PUBLIC_ORIGIN` com a URL HTTPS emitida e usar o painel do app para cadastrar URLs, configurar Facebook Login for Business e verificar o webhook. Segredos do app devem ser configurados localmente e não registrados neste arquivo.
