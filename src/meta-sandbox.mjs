@@ -6,6 +6,12 @@ const phoneId = "30001";
 const primaryId = "40001";
 const token = "token-ficticio-do-sandbox";
 
+function normalizeRecipient(recipient) {
+  if (typeof recipient !== "string") return null;
+  const digits = recipient.replace(/\D/g, "");
+  return /^\d{5,20}$/.test(digits) ? digits : null;
+}
+
 export const sandboxSignup = {
   code: "codigo-ficticio-do-sandbox",
   session: {
@@ -38,7 +44,7 @@ export function createSandboxMeta() {
       return { success: accessToken === token && messagingAccountId === accountId };
     },
     storeConnection(owner, session, accessToken) {
-      connections.set(owner, { ...session, accessToken });
+      connections.set(owner, { ...session, accessToken, pausedConversations: new Set() });
       return true;
     },
     isReady(owner) {
@@ -58,6 +64,23 @@ export function createSandboxMeta() {
         return Response.json({ error: { message: "Envio simulado recusado." } }, { status: 400 });
       }
       return Response.json({ messages: [{ id: `wamid.sandbox.${randomUUID()}` }] });
+    },
+    pauseConversation(phoneNumberId, messagingAccountId, recipient) {
+      const connection = this.findConnection(phoneNumberId, messagingAccountId);
+      const normalized = normalizeRecipient(recipient);
+      if (!connection || !normalized) return false;
+      connection.pausedConversations.add(normalized);
+      return true;
+    },
+    isConversationPaused(connection, recipient) {
+      const normalized = normalizeRecipient(recipient);
+      return connection?.pausedConversations?.has(normalized) ?? false;
+    },
+    resumeConversation(owner, phoneNumberId, recipient) {
+      const connection = connections.get(owner);
+      const normalized = normalizeRecipient(recipient);
+      if (connection?.phone_number_id !== phoneNumberId || !normalized || !connection.pausedConversations.has(normalized)) return false;
+      return connection.pausedConversations.delete(normalized);
     },
   };
 }

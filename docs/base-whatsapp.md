@@ -43,6 +43,8 @@ POC_USER=piloto POC_PASSWORD=senha-ficticia node src/server.mjs
 
 Abra `http://127.0.0.1:3001/conexao`, entre como piloto e clique em **Simular ativação**. O servidor guarda a credencial fictícia e os ativos validados em memória, vinculados ao titular. Reiniciar a instância devolve a conexão ao estado **Inativa**.
 
+Na instância simulada, um evento `smb_message_echoes` pausa a resposta automática para a conversa indicada. Na página `/conexao`, informe o número do contato e clique em **Retomar automação** para reativá-la explicitamente.
+
 ## Configuração no painel Meta
 
 1. No app da T01a, em **Configurações básicas**, cadastre o domínio da hospedagem, a URL da política em `/privacidade` e o callback de exclusão em `/exclusao`. Use URLs absolutas sob `PUBLIC_ORIGIN`. O callback recebe o formulário `signed_request` e devolve `url` e `confirmation_code`. O link mostra o resultado ao titular. [Callback de exclusão da Meta](https://developers.facebook.com/documentation/development/create-an-app/app-dashboard/data-deletion-callback)

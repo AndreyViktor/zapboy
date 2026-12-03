@@ -52,16 +52,28 @@ export async function handleMessages(payload, meta, legacyTestReceipts) {
   for (const entry of payload.entry ?? []) {
     for (const change of entry?.changes ?? []) {
       const value = change?.value;
-      if (change?.field !== "messages" || !value?.metadata?.phone_number_id) continue;
+      if (!(["messages", "smb_message_echoes"].includes(change?.field)) || !value?.metadata?.phone_number_id) continue;
       const connection = await meta.findConnection(value.metadata.phone_number_id, entry.id);
       if (!connection) continue;
       const receipts = legacyTestReceipts ?? new URL(digest(connection.phone_number_id) + "/", sandboxReceipts);
+      if (change.field === "smb_message_echoes") {
+        for (const echo of value.message_echoes ?? []) {
+          if (typeof echo?.id === "string" && typeof echo.to === "string") {
+            await meta.pauseConversation?.(value.metadata.phone_number_id, entry.id, echo.to);
+          }
+        }
+        continue;
+      }
       for (const status of value.statuses ?? []) {
         if (["delivered", "read", "failed"].includes(status?.status) && typeof status.id === "string") {
           console.info("Status da resposta", status.status, digest(status.id).slice(0, 16));
         }
       }
-      for (const message of value.messages ?? []) await reply(message, meta, connection, receipts);
+      for (const message of value.messages ?? []) {
+        const recipient = message?.from || message?.from_user_id;
+        if (await meta.isConversationPaused?.(connection, recipient)) continue;
+        await reply(message, meta, connection, receipts);
+      }
     }
   }
 }

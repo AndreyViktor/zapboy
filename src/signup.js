@@ -1,7 +1,23 @@
 const connect = document.getElementById("connect");
 const notice = document.getElementById("signup-status");
 const retry = document.getElementById("retry");
-const sandboxSignup = connect.dataset.sandboxSignup;
+const resumeForm = document.getElementById("resume-conversation");
+resumeForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = document.getElementById("resume-status");
+  const recipient = new FormData(resumeForm).get("recipient").trim();
+  try {
+    const result = await fetch("/conexao/retomar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recipient }),
+    });
+    status.textContent = result.ok ? "Automação retomada para esta conversa." : "Não há pausa ativa para esse número.";
+  } catch {
+    status.textContent = "Não foi possível retomar a automação.";
+  }
+});
+const sandboxSignup = connect?.dataset.sandboxSignup;
 let waiting = false;
 let code;
 let session;
@@ -80,7 +96,7 @@ window.fbAsyncInit = () => {
 
 if (sandboxSignup) connect.disabled = false;
 document.getElementById("meta-sdk")?.addEventListener("error", () => finish("Falha ao carregar o SDK da Meta."));
-connect.addEventListener("click", () => {
+connect?.addEventListener("click", () => {
   connect.disabled = true;
   waiting = true;
   retry.hidden = false;

@@ -32,7 +32,14 @@ export const loginPage = page("Acesso ao Zapboy", `
 export function connectionPage(appId, configId, attemptId, { sandboxSignup, ready } = {}) {
   const title = "Conexão do WhatsApp";
   const state = `<p>Estado da conexão: <strong>${ready ? "Pronta (simulada)" : "Inativa"}</strong></p>`;
-  if (ready) return page(title, state);
+  if (ready) return page(title, `${state}
+    <form id="resume-conversation">
+      <label for="recipient">Número da conversa atendida pelo celular</label>
+      <input id="recipient" name="recipient" inputmode="tel" autocomplete="tel" required>
+      <button type="submit">Retomar automação</button>
+      <p id="resume-status" role="status"></p>
+    </form>
+    <script defer src="/signup.js"></script>`);
   const sample = sandboxSignup ? `data-sandbox-signup='${JSON.stringify(sandboxSignup)}'` : "";
   const instructions = sandboxSignup ? "A simulação usa um número fictício."
     : "Na janela da Meta, escolha conectar o número que você já usa no WhatsApp Business.";
