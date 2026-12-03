@@ -69,12 +69,17 @@ def validate_selection(tasks: list[Task], selected: list[str]) -> None:
 
 
 def check_pending_tasks(tasks: list[Task]) -> None:
-    pending = [task.id for task in tasks if task.state in {"IN_PROGRESS", "BLOCKED"}]
+    pending = [task.id for task in tasks if task.state == "IN_PROGRESS"]
     if pending:
         raise RuntimeError(
-            f"Há tarefas IN_PROGRESS/BLOCKED ({', '.join(pending)}): "
+            f"Há tarefas IN_PROGRESS ({', '.join(pending)}): "
             "revisar e resolver antes de iniciar outra."
         )
+
+
+def blocked_summary(tasks: list[Task]) -> str:
+    blocked = [task.id for task in tasks if task.state == "BLOCKED"]
+    return f" Tarefas bloqueadas: {', '.join(blocked)}." if blocked else ""
 
 
 def check_codex_approval_support() -> None:
@@ -145,6 +150,8 @@ def run(root: Path, maximum: int, dry_run: bool, selected: list[str] | None = No
             return 0
         task = eligible_task(tasks)
         print(f"Próxima tarefa elegível: {task.id}" if task else "Nenhuma tarefa elegível.")
+        if task is None:
+            print(blocked_summary(tasks).strip())
         return 0
 
     if not shutil.which("codex"):
@@ -166,7 +173,7 @@ def run(root: Path, maximum: int, dry_run: bool, selected: list[str] | None = No
         else:
             task = eligible_task(tasks)
         if task is None:
-            print("Nenhuma tarefa TODO elegível. Fim do ciclo.")
+            print("Nenhuma tarefa TODO elegível. Fim do ciclo." + blocked_summary(tasks))
             return 0
         print(f"\n[{index}/{maximum}] Nova sessão Codex para {task.id}", flush=True)
         before = git(root, "rev-parse", "HEAD")
