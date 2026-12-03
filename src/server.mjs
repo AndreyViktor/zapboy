@@ -107,7 +107,10 @@ async function handle(request, response) {
       const ready = sandboxMeta?.isReady(owner) ?? false;
       const id = !ready && (sandboxMeta || configId) ? randomBytes(24).toString("hex") : "";
       if (id) storeAttempt(id, { owner }, 30 * 60_000);
-      const html = connectionPage(appId, configId, id, { sandboxSignup: sandboxMeta && sandboxSignup, ready });
+      const html = connectionPage(appId, configId, id, {
+        sandboxSignup: sandboxMeta && sandboxSignup, ready,
+        status: sandboxMeta?.getStatus(owner) ?? "inactive", sandboxEnabled: Boolean(sandboxMeta),
+      });
       return send(200, html, "text/html");
     }
     if (request.method === "POST") {
@@ -169,6 +172,36 @@ async function handle(request, response) {
     if (!sandboxMeta) return send(503, "A retomada da conexão real será habilitada após a liberação da Meta.");
     if (!sandboxMeta.resumeConversation(owner, sandboxSignup.session.data.phone_number_id, recipient)) {
       return send(409, "Não há pausa ativa para esse número.");
+    }
+    return send(204, "");
+  }
+
+  if (pathname === "/conexao/simular-falha" || pathname === "/conexao/desconectar") {
+    const token = /^Basic (\S+)$/i.exec(request.headers.authorization ?? "")?.[1];
+    const owner = matches(token, credentials) ? pilotUser : null;
+    if (!owner) {
+      response.setHeader("WWW-Authenticate", 'Basic realm="Zapboy", charset="UTF-8"');
+      return send(401, "Entre com as credenciais do piloto.");
+    }
+    if (request.method !== "POST") return send(405, "Método não permitido.");
+    if (request.headers.origin !== origin.origin) return send(403, "Origem inválida.");
+    if (!sandboxMeta) return send(503, "Esta ação está disponível apenas no sandbox.");
+    if (pathname === "/conexao/desconectar") {
+      return sandboxMeta.disconnect(owner) ? send(204, "") : send(409, "Não há conexão ativa para desconectar.");
+    }
+    if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
+      return send(415, "Envie os dados como JSON.");
+    }
+    const body = await readBody(request);
+    if (!body) return send(413, "Pedido muito grande.");
+    let payload;
+    try {
+      payload = JSON.parse(body.toString("utf8"));
+    } catch {
+      return send(400, "JSON inválido.");
+    }
+    if (!sandboxMeta.simulateFailure(owner, payload?.scenario)) {
+      return send(409, "Cenário incompatível com o estado atual.");
     }
     return send(204, "");
   }

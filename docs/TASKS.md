@@ -32,7 +32,7 @@ python3 scripts/run-codex-tasks.py
 | T03r | BLOCKED | T02, T03 | Validar ativação real após a Meta | Após a liberação do App Review, trocar código real, vincular portfólio, conta e número, inscrever webhooks e conferir pagamento/elegibilidade. | O número empresarial real fica ativo somente após validação da Graph API e dos requisitos da Meta. |
 | T04a | DONE | T03 | Enviar uma resposta fixa | Identificar o negócio pelo número, deduplicar pelo ID da mensagem recebida e responder pela integração substituível. Validar com API simulada. | A integração simulada aceita a resposta e um replay gera zero envios adicionais. |
 | T04b | DONE | T04a | Assumir pelo celular | Implementar pausa e retomada por conversa ao receber `smb_message_echoes`. Verificar com eventos simulados; validação no celular fica para T06. | O evento humano pausa a resposta automática apenas naquela conversa; retomada explícita permite nova resposta simulada. |
-| T05 | TODO | T03 | Tratar falhas e desligamento | Simular cadastro interrompido, falha de pagamento e token revogado. Validar a empresa no servidor e permitir desconexão. | O estado simulado indica a falha e bloqueia envios indevidos. Um titular só acessa sua conexão e conserva ativos após desconectar. |
+| T05 | DONE | T03 | Tratar falhas e desligamento | Simular cadastro interrompido, falha de pagamento e token revogado. Validar a empresa no servidor e permitir desconexão. | O estado simulado indica a falha e bloqueia envios indevidos. Um titular só acessa sua conexão e conserva ativos após desconectar. |
 | T06 | TODO | T03r, T04a, T04b, T05 | Conduzir os pilotos externos | Após a ativação real, observar os dois titulares, usando o número novo como controle. Enviar 10 textos a cada negócio e testar as falhas, deixando revogação e desconexão por último. | Evidências anonimizadas registram resultados, etapas automáticas e manuais, ajuda da equipe, tempos e limitações no celular. |
 
 ## Orientações para o planejamento
@@ -126,3 +126,13 @@ Verificação pontual em Node: ativei a conexão simulada, enviei duas vezes o m
 No sandbox, `smb_message_echoes` pausa a conversa indicada em `message_echoes[].to`. A página autenticada permite retomar informando o número; o servidor normaliza apenas a formatação e limita a retomada ao titular da conexão.
 
 Verificação HTTP com webhooks assinados: após o eco humano, a conversa pausada não recebeu resposta, outra conversa continuou automática e, após retomada autenticada, a conversa voltou a responder. **T04b concluída para eventos simulados.** A validação real no WhatsApp Business fica para T06.
+
+### T05 · Tratar falhas e desligamento
+
+1. Expor estados simulados de cadastro interrompido, pagamento recusado e token revogado; impedir envios sem conexão pronta.
+2. Permitir desconexão autenticada, removendo a credencial ativa e mantendo os IDs da conta e do número.
+3. Conferir estados, isolamento por titular e desconexão com a integração simulada.
+
+No sandbox, a página autenticada mostra os estados de cadastro interrompido, pagamento recusado, token revogado e desconexão. Falhas de pagamento/token invalidam a credencial simulada e a conexão deixa de ser encontrada pelo webhook. Desconectar remove a credencial ativa e preserva os identificadores dos ativos.
+
+Verificação HTTP local: os três estados foram exibidos; o webhook deixou de responder após falha de pagamento ou token; desconexão retornou `204` e repetição `409`. Uma verificação com dois titulares confirmou que a desconexão preserva os ativos e não altera a conexão do outro. Credenciais fictícias não apareceram nos logs. **T05 concluída no sandbox.** A recuperação com token Meta real fica para T03r.

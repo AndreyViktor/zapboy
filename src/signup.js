@@ -17,6 +17,35 @@ resumeForm?.addEventListener("submit", async (event) => {
     status.textContent = "Não foi possível retomar a automação.";
   }
 });
+const failureForm = document.getElementById("simulate-failure");
+failureForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = failureForm.querySelector('[role="status"]');
+  const scenario = new FormData(failureForm).get("scenario");
+  try {
+    const result = await fetch("/conexao/simular-falha", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scenario }),
+    });
+    if (result.ok) return window.location.reload();
+    if (status) status.textContent = "Não foi possível aplicar esse cenário.";
+  } catch {
+    if (status) status.textContent = "Não foi possível aplicar esse cenário.";
+  }
+});
+const disconnectForm = document.getElementById("disconnect-connection");
+disconnectForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = document.getElementById("disconnect-status");
+  try {
+    const result = await fetch("/conexao/desconectar", { method: "POST" });
+    if (result.ok) return window.location.reload();
+    status.textContent = "Não foi possível desconectar.";
+  } catch {
+    status.textContent = "Não foi possível desconectar.";
+  }
+});
 const sandboxSignup = connect?.dataset.sandboxSignup;
 let waiting = false;
 let code;

@@ -26,6 +26,7 @@ export const sandboxSignup = {
 
 export function createSandboxMeta() {
   const connections = new Map();
+  const states = new Map();
   return {
     exchangeCode(code) {
       return code === sandboxSignup.code ? { access_token: token } : null;
@@ -44,15 +45,48 @@ export function createSandboxMeta() {
       return { success: accessToken === token && messagingAccountId === accountId };
     },
     storeConnection(owner, session, accessToken) {
-      connections.set(owner, { ...session, accessToken, pausedConversations: new Set() });
+      connections.set(owner, { ...session, accessToken, status: "ready", pausedConversations: new Set() });
+      states.delete(owner);
       return true;
     },
     isReady(owner) {
-      return connections.has(owner);
+      return connections.get(owner)?.status === "ready";
+    },
+    getStatus(owner) {
+      return connections.get(owner)?.status ?? states.get(owner) ?? "inactive";
+    },
+    simulateFailure(owner, scenario) {
+      if (scenario === "interrupted") {
+        if (connections.get(owner)?.status === "ready") return false;
+        states.set(owner, "interrupted");
+        return true;
+      }
+      if (!["payment_failed", "token_revoked"].includes(scenario)) return false;
+      const connection = connections.get(owner);
+      if (connection?.status !== "ready") return false;
+      connection.status = scenario;
+      connection.accessToken = null;
+      connection.pausedConversations.clear();
+      return true;
+    },
+    disconnect(owner) {
+      const connection = connections.get(owner);
+      if (connection?.status !== "ready") return false;
+      connection.status = "disconnected";
+      connection.accessToken = null;
+      connection.pausedConversations.clear();
+      return true;
+    },
+    getAssets(owner) {
+      const connection = connections.get(owner);
+      if (!connection) return null;
+      const { business_id, phone_number_id, messaging_account_ids, is_on_biz_app } = connection;
+      return { business_id, phone_number_id, messaging_account_ids, is_on_biz_app };
     },
     findConnection(phoneNumberId, messagingAccountId) {
       for (const connection of connections.values()) {
-        if (connection.phone_number_id === phoneNumberId && connection.messaging_account_id === messagingAccountId) {
+        if (connection.status === "ready" && connection.phone_number_id === phoneNumberId &&
+            connection.messaging_account_id === messagingAccountId) {
           return connection;
         }
       }

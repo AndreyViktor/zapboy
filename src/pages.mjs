@@ -29,15 +29,33 @@ export const loginPage = page("Acesso ao Zapboy", `
   <p>Entre com as credenciais do piloto para ver a conexão do WhatsApp.</p>
   <a class="action" href="/conexao">Entrar</a>`);
 
-export function connectionPage(appId, configId, attemptId, { sandboxSignup, ready } = {}) {
+export function connectionPage(appId, configId, attemptId, { sandboxSignup, ready, status = "inactive", sandboxEnabled = false } = {}) {
   const title = "Conexão do WhatsApp";
-  const state = `<p>Estado da conexão: <strong>${ready ? "Pronta (simulada)" : "Inativa"}</strong></p>`;
+  const labels = {
+    inactive: "Inativa", ready: "Pronta (simulada)", interrupted: "Cadastro interrompido",
+    payment_failed: "Falha de pagamento (simulada)", token_revoked: "Token revogado (simulado)",
+    disconnected: "Desconectada",
+  };
+  const state = `<p>Estado da conexão: <strong>${labels[status] ?? "Inativa"}</strong></p>`;
   if (ready) return page(title, `${state}
     <form id="resume-conversation">
       <label for="recipient">Número da conversa atendida pelo celular</label>
       <input id="recipient" name="recipient" inputmode="tel" autocomplete="tel" required>
       <button type="submit">Retomar automação</button>
       <p id="resume-status" role="status"></p>
+    </form>
+    <form id="disconnect-connection">
+      <button type="submit">Desconectar</button>
+      <p id="disconnect-status" role="status"></p>
+    </form>
+    <form id="simulate-failure">
+      <label for="failure-scenario">Simular falha</label>
+      <select id="failure-scenario" name="scenario">
+        <option value="payment_failed">Pagamento recusado</option>
+        <option value="token_revoked">Token revogado</option>
+      </select>
+      <button type="submit">Aplicar cenário</button>
+      <p role="status"></p>
     </form>
     <script defer src="/signup.js"></script>`);
   const sample = sandboxSignup ? `data-sandbox-signup='${JSON.stringify(sandboxSignup)}'` : "";
@@ -51,6 +69,12 @@ export function connectionPage(appId, configId, attemptId, { sandboxSignup, read
     ${attemptId ? `
     <p id="signup-status" role="status">${instructions}</p>
     <a href="/conexao" id="retry" target="_blank" rel="noopener" hidden>Tentar novamente</a>
+    ${sandboxEnabled ? `<form id="simulate-failure">
+      <label for="failure-scenario">Simular cadastro interrompido</label>
+      <select id="failure-scenario" name="scenario"><option value="interrupted">Cadastro interrompido</option></select>
+      <button type="submit">Aplicar cenário</button>
+      <p role="status"></p>
+    </form>` : ""}
     <script defer src="/signup.js"></script>
     ${sdk}`
     : "<p>A configuração do cadastro da Meta está indisponível.</p>"}`);
