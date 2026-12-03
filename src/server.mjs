@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { createSandboxMeta, sandboxSignup } from "./meta-sandbox.mjs";
 import { connectionPage, deletionStatusPage, loginPage, privacyPage } from "./pages.mjs";
 import { activateConnection } from "./whatsapp-activation.mjs";
+import { handleMessages } from "./whatsapp-messages.mjs";
 import { handleTestMessages } from "./whatsapp-test-number.mjs";
 
 function required(name) {
@@ -168,7 +169,8 @@ async function handle(request, response) {
       } catch {
         return send(400, "JSON inválido.");
       }
-      await handleTestMessages(payload);
+      if (sandboxMeta) await handleMessages(payload, sandboxMeta);
+      else await handleTestMessages(payload);
       return send(200, "OK");
     }
     case "POST /exclusao": {

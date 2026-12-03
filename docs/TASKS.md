@@ -30,7 +30,7 @@ python3 scripts/run-codex-tasks.py
 | T02s | DONE | T01a, T01b | Validar resposta no número de teste | Usar o token e os IDs do número de teste já configurados no ambiente. Responder mensagens recebidas com um texto fixo e deduplicar eventos. | Uma mensagem recebida no número de teste recebe exatamente uma resposta automática; status e reenvios não geram resposta extra. |
 | T03 | DONE | T01a, T01b, T02s | Preparar ativação no servidor (sandbox) | Isolar troca de código, validação de ativos, armazenamento de credenciais e inscrição de webhook atrás de uma integração Meta substituível. Exercitar o fluxo com respostas simuladas, sem credenciais reais. | A conexão simulada só fica pronta com permissões e ativos válidos. Respostas incompletas ou falhas mantêm estado inativo; segredos não aparecem nos logs. |
 | T03r | BLOCKED | T02, T03 | Validar ativação real após a Meta | Após a liberação do App Review, trocar código real, vincular portfólio, conta e número, inscrever webhooks e conferir pagamento/elegibilidade. | O número empresarial real fica ativo somente após validação da Graph API e dos requisitos da Meta. |
-| T04a | TODO | T03 | Enviar uma resposta fixa | Identificar o negócio pelo número, deduplicar pelo ID da mensagem recebida e responder pela integração substituível. Validar com API simulada. | A integração simulada aceita a resposta e um replay gera zero envios adicionais. |
+| T04a | DONE | T03 | Enviar uma resposta fixa | Identificar o negócio pelo número, deduplicar pelo ID da mensagem recebida e responder pela integração substituível. Validar com API simulada. | A integração simulada aceita a resposta e um replay gera zero envios adicionais. |
 | T04b | TODO | T04a | Assumir pelo celular | Implementar pausa e retomada por conversa ao receber `smb_message_echoes`. Verificar com eventos simulados; validação no celular fica para T06. | O evento humano pausa a resposta automática apenas naquela conversa; retomada explícita permite nova resposta simulada. |
 | T05 | TODO | T03 | Tratar falhas e desligamento | Simular cadastro interrompido, falha de pagamento e token revogado. Validar a empresa no servidor e permitir desconexão. | O estado simulado indica a falha e bloqueia envios indevidos. Um titular só acessa sua conexão e conserva ativos após desconectar. |
 | T06 | TODO | T03r, T04a, T04b, T05 | Conduzir os pilotos externos | Após a ativação real, observar os dois titulares, usando o número novo como controle. Enviar 10 textos a cada negócio e testar as falhas, deixando revogação e desconexão por último. | Evidências anonimizadas registram resultados, etapas automáticas e manuais, ajuda da equipe, tempos e limitações no celular. |
@@ -106,3 +106,13 @@ Em loopback, cadastro incompleto (`400`) e portfólio divergente (`422`) mantive
 Uma verificação pontual do adaptador confirmou o estado **Inativa** em seis casos, cobrindo troca de código incompleta, ausência de cada uma das duas permissões, número em outra conta, inscrição sem confirmação e falha ao guardar a credencial. O código e o token fictícios ficaram fora dos logs mesmo quando a exceção continha ambos.
 
 O fluxo com credenciais reais, a ativação do número empresarial e o teste externo ficam em T03r, aguardando a liberação do App Review.
+
+### T04a · Enviar uma resposta fixa
+
+1. Localizar a conexão simulada pelo número recebido no webhook e conferir a conta vinculada.
+2. Reutilizar a deduplicação e o texto fixo no envio pela integração substituível.
+3. Verificar com dados fictícios que a integração aceita um envio e que o replay gera zero envios adicionais.
+
+O webhook agora localiza a conexão simulada pelo par de IDs da conta e do número, usa a integração substituível para enviar a mesma resposta fixa e mantém a reserva de deduplicação em disco por número.
+
+Verificação pontual em Node: ativei a conexão simulada, enviei duas vezes o mesmo webhook e confirmei uma chamada de envio; o replay não enviou novamente. **T04a concluída** para o adaptador simulado. A entrega pela Cloud API real continua pendente de T03r.

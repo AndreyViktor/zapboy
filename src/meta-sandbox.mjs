@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 const businessId = "10001";
 const accountId = "20001";
 const phoneId = "30001";
@@ -41,6 +43,21 @@ export function createSandboxMeta() {
     },
     isReady(owner) {
       return connections.has(owner);
+    },
+    findConnection(phoneNumberId, messagingAccountId) {
+      for (const connection of connections.values()) {
+        if (connection.phone_number_id === phoneNumberId && connection.messaging_account_id === messagingAccountId) {
+          return connection;
+        }
+      }
+      return null;
+    },
+    sendMessage(accessToken, phoneNumberId, message) {
+      if (accessToken !== token || phoneNumberId !== phoneId || message?.messaging_product !== "whatsapp" ||
+          message.type !== "text" || !message.text?.body || !(message.to || message.recipient)) {
+        return Response.json({ error: { message: "Envio simulado recusado." } }, { status: 400 });
+      }
+      return Response.json({ messages: [{ id: `wamid.sandbox.${randomUUID()}` }] });
     },
   };
 }

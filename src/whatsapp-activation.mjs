@@ -27,7 +27,7 @@ export async function activateConnection(meta, owner, code, session) {
       const subscription = await meta.subscribeWebhook(token, accountId);
       if (subscription?.success !== true) return false;
     }
-    return (await meta.storeConnection(owner, session, token)) === true;
+    return (await meta.storeConnection(owner, { ...session, messaging_account_id: grant.phone.messaging_account_id }, token)) === true;
   } catch {
     return false;
   }

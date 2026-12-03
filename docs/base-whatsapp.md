@@ -19,7 +19,7 @@ Mantenha o token de autenticação da conta na configuração local da CLI. Não
 | `PUBLIC_ORIGIN` | Origem HTTPS pública do projeto, sem caminho. Para uso local, por exemplo, `http://127.0.0.1:3000`. |
 | `META_APP_ID` | ID numérico do app Meta criado na T01a. |
 | `META_CONFIG_ID` | ID numérico da configuração WhatsApp Embedded Signup do app. Habilita o cadastro na tela do piloto. |
-| `META_ACTIVATION_SANDBOX` | O valor `1` habilita a ativação simulada em `/conexao`. |
+| `META_ACTIVATION_SANDBOX` | O valor `1` habilita a ativação simulada em `/conexao` e envia as respostas do webhook pela API simulada. |
 | `META_APP_SECRET` | Segredo desse app. Valida os webhooks e os pedidos de exclusão. |
 | `WEBHOOK_VERIFY_TOKEN` | Token aleatório escolhido pelo operador. Usar o mesmo valor na verificação do painel Meta. |
 | `META_TEST_ACCESS_TOKEN` | Token da Cloud API para responder pelo número de teste. Manter somente no ambiente local. |
