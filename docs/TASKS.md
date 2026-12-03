@@ -28,16 +28,17 @@ python3 scripts/run-codex-tasks.py
 | T01b | DONE | — | Publicar a base | Preparar a tela e o serviço local, configurar o túnel HTTPS do ngrok e verificar no app Meta o webhook, o OAuth e os URLs necessários. | Política e webhook acessíveis por HTTPS. Callback verificado pela Meta. OAuth com HTTPS, SDK JavaScript, domínio e URI autorizados. Tela com botão e estado inicial da conexão. |
 | T02 | BLOCKED | T01a, T01b | Autorizar o número | Confirmar a v5 na conta e abrir o Embedded Signup. Validar a origem do evento e vincular código e sessão ao titular autenticado. [Guia da v5](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-5) | O titular escolhe o número existente. Cancelamento ou erro permitem nova tentativa com a conexão inativa. |
 | T02s | DONE | T01a, T01b | Validar resposta no número de teste | Usar o token e os IDs do número de teste já configurados no ambiente. Responder mensagens recebidas com um texto fixo e deduplicar eventos. | Uma mensagem recebida no número de teste recebe exatamente uma resposta automática; status e reenvios não geram resposta extra. |
-| T03 | TODO | T02 | Ativar no servidor | Trocar o código, guardar o token criptografado e fora dos logs. Vincular portfólio, conta de mensagens e número à empresa. Inscrever o app nos webhooks da conta. Registrar o número apenas no fluxo padrão, quando exigido. | A conexão só aparece como ativa após validar permissões, inscrição, número e pagamento aplicável. |
-| T04a | TODO | T03 | Enviar uma resposta fixa | Identificar o negócio pelo número, deduplicar pelo ID da mensagem recebida e responder pela Cloud API. | O webhook confirma a entrega. Repetir o evento gera zero respostas adicionais. |
-| T04b | TODO | T04a | Assumir pelo celular | Ao receber `smb_message_echoes` de uma resposta humana, pausar apenas aquela conversa. Permitir retomada explícita. | A próxima mensagem fica para o titular. Depois da retomada, uma nova mensagem recebe uma resposta automática. |
-| T05 | TODO | T03 | Tratar falhas e desligamento | Tratar cadastro interrompido, falha de pagamento e token revogado. Validar a empresa no servidor e permitir desconexão. | O estado indica a falha e bloqueia envios indevidos. Um titular só acessa sua conexão e conserva o número e a conta após desconectar. |
-| T06 | TODO | T04a, T04b, T05 | Conduzir os pilotos externos | Observar os dois titulares, usando o número novo como controle. Enviar 10 textos a cada negócio com a automação ativa. Testar as falhas de T05, deixando revogação e desconexão por último. | Evidências anonimizadas registram resultados, etapas automáticas e manuais, ajuda da equipe, tempos e limitações no celular. |
+| T03 | TODO | T01a, T01b, T02s | Preparar ativação no servidor (sandbox) | Isolar troca de código, validação de ativos, armazenamento de credenciais e inscrição de webhook atrás de uma integração Meta substituível. Exercitar o fluxo com respostas simuladas, sem credenciais reais. | A conexão simulada só fica pronta com permissões e ativos válidos. Respostas incompletas ou falhas mantêm estado inativo; segredos não aparecem nos logs. |
+| T03r | BLOCKED | T02, T03 | Validar ativação real após a Meta | Após a liberação do App Review, trocar código real, vincular portfólio, conta e número, inscrever webhooks e conferir pagamento/elegibilidade. | O número empresarial real fica ativo somente após validação da Graph API e dos requisitos da Meta. |
+| T04a | TODO | T03 | Enviar uma resposta fixa | Identificar o negócio pelo número, deduplicar pelo ID da mensagem recebida e responder pela integração substituível. Validar com API simulada. | A integração simulada aceita a resposta e um replay gera zero envios adicionais. |
+| T04b | TODO | T04a | Assumir pelo celular | Implementar pausa e retomada por conversa ao receber `smb_message_echoes`. Verificar com eventos simulados; validação no celular fica para T06. | O evento humano pausa a resposta automática apenas naquela conversa; retomada explícita permite nova resposta simulada. |
+| T05 | TODO | T03 | Tratar falhas e desligamento | Simular cadastro interrompido, falha de pagamento e token revogado. Validar a empresa no servidor e permitir desconexão. | O estado simulado indica a falha e bloqueia envios indevidos. Um titular só acessa sua conexão e conserva ativos após desconectar. |
+| T06 | TODO | T03r, T04a, T04b, T05 | Conduzir os pilotos externos | Após a ativação real, observar os dois titulares, usando o número novo como controle. Enviar 10 textos a cada negócio e testar as falhas, deixando revogação e desconexão por último. | Evidências anonimizadas registram resultados, etapas automáticas e manuais, ajuda da equipe, tempos e limitações no celular. |
 
 ## Orientações para o planejamento
 
 - **T01a** concluída: app e caso de uso configurados, empresa verificada, rota Independent Tech Provider iniciada, envio e recebimento testados no número da Meta. App Review exige a demonstração da integração e permanece para etapa posterior. Autorização e elegibilidade dos números dos pilotos são gates de T06.
-- **T03** inclui o procedimento de sincronização de coexistência descrito no roadmap. Usar dados de teste e registrar o resultado da recusa de compartilhamento do histórico.
+- **T03** avança com um adaptador Meta simulado enquanto o App Review está pendente. **T03r** retoma a troca real de código e a ativação após a liberação da Meta; inclui sincronização de coexistência e registro da escolha sobre compartilhar histórico.
 - **T06** registra 10/10 respostas entregues por negócio, replay sem duplicatas, isolamento entre empresas, recuperação e pausa e retomada no celular. Medir o onboarding com meta de até 10 minutos por titular elegível e registrar esperas externas separadamente. Encerrar com GO, PIVOT, NO-GO ou decisão adiada, conforme os critérios do roadmap.
 
 ## Progresso
@@ -74,6 +75,8 @@ Em loopback, com SDK e dados fictícios, o servidor aceitou o evento de coexist�
 
 **Bloqueio.** Em 03/12/2026, o Embedded Signup retornou o erro `3441107`: o app parceiro ainda não está habilitado para conectar números registrados no WhatsApp Business. O número paraguaio não foi conectado. A análise do app aparecia como **Em análise** no painel. Retomar após liberação/configuração da Meta.
 
+Enquanto a Meta analisa o app, esta pendência externa não impede o desenvolvimento do fluxo de servidor com integrações simuladas em T03–T05. A conexão real e os pilotos externos continuam bloqueados por T03r/T06.
+
 ### T02s · Validar resposta no número de teste
 
 1. Ligar as credenciais do número de teste, sem registrar tokens ou números em logs.
@@ -89,3 +92,11 @@ Com a Cloud API simulada, duas notificações simultâneas do mesmo ID produzira
 As primeiras respostas foram recusadas com HTTP `400`, código `131030`, porque o número recebido no webhook incluía um `9` adicional em relação ao número cadastrado como destinatário permitido na Meta. O titular cadastrou o número sem esse dígito extra e confirmou que a resposta automática “Recebemos sua mensagem de teste.” chegou ao WhatsApp. A entrada foi recebida pelo webhook e respondida pela Cloud API.
 
 A validação simulada também confirmou deduplicação: notificações simultâneas e reenvios do mesmo ID, status de entrega e evento de outro número não geraram respostas adicionais. **T02s concluída para o número de teste.** Isso não remove o bloqueio T02 para conectar o número empresarial existente pelo Embedded Signup.
+
+### T03 · Preparar ativação no servidor (sandbox)
+
+1. Definir a menor interface entre o servidor e as operações Meta necessárias para ativar uma conexão.
+2. Implementar sucesso e falhas com respostas simuladas, sem usar nem persistir credenciais reais.
+3. Fazer uma verificação pontual dos estados e dos logs para confirmar que conexão incompleta permanece inativa.
+
+O fluxo com credenciais reais, a ativação do número empresarial e o teste externo ficam em T03r, aguardando a liberação do App Review.
