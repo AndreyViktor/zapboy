@@ -2,7 +2,7 @@
 
 ## Serviço
 
-Execute `node src/server.mjs` com Node.js 20 ou superior. A aplicação usa apenas módulos nativos. Configure as variáveis no ambiente do serviço. Mantenha a senha, o segredo do app e o token de verificação no gerenciador de segredos da hospedagem.
+Execute `node --env-file=.env src/server.mjs` com Node.js 20 ou superior. A aplicação usa apenas módulos nativos. Crie `.env` local com as variáveis da tabela abaixo. `.env` está no `.gitignore`. Mantenha a senha, o segredo do app e o token de verificação fora do Git.
 
 ## Túnel HTTPS local com ngrok
 
