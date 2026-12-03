@@ -19,6 +19,7 @@ Mantenha o token de autenticação da conta na configuração local da CLI. Não
 | `PUBLIC_ORIGIN` | Origem HTTPS pública do projeto, sem caminho. Para uso local, por exemplo, `http://127.0.0.1:3000`. |
 | `META_APP_ID` | ID numérico do app Meta criado na T01a. |
 | `META_CONFIG_ID` | ID numérico da configuração WhatsApp Embedded Signup do app. Habilita o cadastro na tela do piloto. |
+| `META_ACTIVATION_SANDBOX` | O valor `1` habilita a ativação simulada em `/conexao`. |
 | `META_APP_SECRET` | Segredo desse app. Valida os webhooks e os pedidos de exclusão. |
 | `WEBHOOK_VERIFY_TOKEN` | Token aleatório escolhido pelo operador. Usar o mesmo valor na verificação do painel Meta. |
 | `META_TEST_ACCESS_TOKEN` | Token da Cloud API para responder pelo número de teste. Manter somente no ambiente local. |
@@ -29,6 +30,18 @@ Mantenha o token de autenticação da conta na configuração local da CLI. Não
 Com ngrok, o túnel encaminha a origem HTTPS para a porta local do serviço e preserva o corpo das requisições. Configure os logs de acesso para omitir a query, os cabeçalhos de autenticação e o corpo das requisições.
 
 Preserve o diretório local `.test-replies/` entre reinícios. Ele guarda um resumo do ID de cada mensagem antes do envio. Se a confirmação da Cloud API se perder, a reserva impede uma segunda resposta. O log associa a aceitação e a entrega por um resumo do ID da resposta.
+
+## Ativação simulada
+
+O comando abaixo inicia uma instância local da T03 com valores fictícios.
+
+```sh
+PORT=3001 PUBLIC_ORIGIN=http://127.0.0.1:3001 META_ACTIVATION_SANDBOX=1 \
+META_APP_ID=1 META_APP_SECRET=app-ficticio WEBHOOK_VERIFY_TOKEN=verificacao-ficticia \
+POC_USER=piloto POC_PASSWORD=senha-ficticia node src/server.mjs
+```
+
+Abra `http://127.0.0.1:3001/conexao`, entre como piloto e clique em **Simular ativação**. O servidor guarda a credencial fictícia e os ativos validados em memória, vinculados ao titular. Reiniciar a instância devolve a conexão ao estado **Inativa**.
 
 ## Configuração no painel Meta
 

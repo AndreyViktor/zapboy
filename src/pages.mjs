@@ -29,16 +29,23 @@ export const loginPage = page("Acesso ao Zapboy", `
   <p>Entre com as credenciais do piloto para ver a conexão do WhatsApp.</p>
   <a class="action" href="/conexao">Entrar</a>`);
 
-export function connectionPage(appId, configId, attemptId) {
-  return page("Conexão do WhatsApp", `
-    <p>Estado da conexão: <strong>Inativa</strong></p>
+export function connectionPage(appId, configId, attemptId, { sandboxSignup, ready } = {}) {
+  const title = "Conexão do WhatsApp";
+  const state = `<p>Estado da conexão: <strong>${ready ? "Pronta (simulada)" : "Inativa"}</strong></p>`;
+  if (ready) return page(title, state);
+  const sample = sandboxSignup ? `data-sandbox-signup='${JSON.stringify(sandboxSignup)}'` : "";
+  const instructions = sandboxSignup ? "A simulação usa um número fictício."
+    : "Na janela da Meta, escolha conectar o número que você já usa no WhatsApp Business.";
+  const sdk = sandboxSignup ? "" : '<script defer id="meta-sdk" crossorigin="anonymous" src="https://connect.facebook.net/pt_BR/sdk.js"></script>';
+  return page(title, `
+    ${state}
     <button class="action" id="connect" type="button" disabled
-      data-app-id="${appId}" data-config-id="${configId}" data-attempt-id="${attemptId}">Conectar WhatsApp</button>
-    ${configId ? `
-    <p id="signup-status" role="status">Na janela da Meta, escolha conectar o número que você já usa no WhatsApp Business.</p>
+      data-app-id="${appId}" data-config-id="${configId}" data-attempt-id="${attemptId}" ${sample}>${sandboxSignup ? "Simular ativação" : "Conectar WhatsApp"}</button>
+    ${attemptId ? `
+    <p id="signup-status" role="status">${instructions}</p>
     <a href="/conexao" id="retry" target="_blank" rel="noopener" hidden>Tentar novamente</a>
     <script defer src="/signup.js"></script>
-    <script defer id="meta-sdk" crossorigin="anonymous" src="https://connect.facebook.net/pt_BR/sdk.js"></script>`
+    ${sdk}`
     : "<p>A configuração do cadastro da Meta está indisponível.</p>"}`);
 }
 

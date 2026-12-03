@@ -1,6 +1,7 @@
 const connect = document.getElementById("connect");
 const notice = document.getElementById("signup-status");
 const retry = document.getElementById("retry");
+const sandboxSignup = connect.dataset.sandboxSignup;
 let waiting = false;
 let code;
 let session;
@@ -38,11 +39,12 @@ async function collect() {
       body,
     });
     if (!result.ok) throw new Error();
+    if (sandboxSignup) return window.location.reload();
     finish(existingNumber
       ? "Autorização do número existente recebida. A conexão aguarda ativação."
       : "Autorização do número recebida. A conexão aguarda ativação.");
   } catch {
-    finish("Não foi possível registrar a autorização.");
+    finish(sandboxSignup ? "Não foi possível ativar a conexão simulada." : "Não foi possível registrar a autorização.");
   }
 }
 
@@ -76,11 +78,16 @@ window.fbAsyncInit = () => {
   }
 };
 
-document.getElementById("meta-sdk").addEventListener("error", () => finish("Falha ao carregar o SDK da Meta."));
+if (sandboxSignup) connect.disabled = false;
+document.getElementById("meta-sdk")?.addEventListener("error", () => finish("Falha ao carregar o SDK da Meta."));
 connect.addEventListener("click", () => {
   connect.disabled = true;
   waiting = true;
   retry.hidden = false;
+  if (sandboxSignup) {
+    ({ code, session } = JSON.parse(sandboxSignup));
+    return collect();
+  }
   notice.textContent = "Conclua o cadastro na janela da Meta e clique em Concluir.";
   try {
     FB.login((response) => {

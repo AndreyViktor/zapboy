@@ -1,7 +1,9 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { createSandboxMeta, sandboxSignup } from "./meta-sandbox.mjs";
 import { connectionPage, deletionStatusPage, loginPage, privacyPage } from "./pages.mjs";
+import { activateConnection } from "./whatsapp-activation.mjs";
 import { handleTestMessages } from "./whatsapp-test-number.mjs";
 
 function required(name) {
@@ -25,6 +27,7 @@ const credentials = Buffer.from(`${pilotUser}:${required("POC_PASSWORD")}`).toSt
 const receiptKey = createHmac("sha256", appSecret).update("zapboy:recibo-de-exclusao").digest();
 const signupScript = readFileSync(new URL("./signup.js", import.meta.url), "utf8");
 const attempts = new Map();
+const sandboxMeta = process.env.META_ACTIVATION_SANDBOX === "1" ? createSandboxMeta() : null;
 
 function matches(actual, expected) {
   const left = Buffer.from(actual ?? "");
@@ -100,9 +103,11 @@ async function handle(request, response) {
       return send(401, "Entre com as credenciais do piloto.");
     }
     if (request.method === "GET") {
-      const id = configId ? randomBytes(24).toString("hex") : "";
+      const ready = sandboxMeta?.isReady(owner) ?? false;
+      const id = !ready && (sandboxMeta || configId) ? randomBytes(24).toString("hex") : "";
       if (id) storeAttempt(id, { owner }, 30 * 60_000);
-      return send(200, connectionPage(appId, configId, id), "text/html");
+      const html = connectionPage(appId, configId, id, { sandboxSignup: sandboxMeta && sandboxSignup, ready });
+      return send(200, html, "text/html");
     }
     if (request.method === "POST") {
       if (request.headers.origin !== origin.origin) return send(403, "Origem inválida.");
@@ -123,7 +128,14 @@ async function handle(request, response) {
       if (!session || typeof payload.code !== "string" || !payload.code.trim()) {
         return send(400, "Autorização incompleta.");
       }
-      storeAttempt(payload.attemptId, { owner, code: payload.code, session }, 30_000);
+      if (sandboxMeta) {
+        clearTimeout(attempt.timer);
+        attempts.delete(payload.attemptId);
+        const ready = await activateConnection(sandboxMeta, owner, payload.code, session);
+        if (!ready) return send(422, "Ativação simulada recusada.");
+      } else {
+        storeAttempt(payload.attemptId, { owner, code: payload.code, session }, 30_000);
+      }
       return send(204);
     }
   }
