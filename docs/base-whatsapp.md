@@ -21,10 +21,14 @@ Mantenha o token de autenticação da conta na configuração local da CLI. Não
 | `META_CONFIG_ID` | ID numérico da configuração WhatsApp Embedded Signup do app. Habilita o cadastro na tela do piloto. |
 | `META_APP_SECRET` | Segredo desse app. Valida os webhooks e os pedidos de exclusão. |
 | `WEBHOOK_VERIFY_TOKEN` | Token aleatório escolhido pelo operador. Usar o mesmo valor na verificação do painel Meta. |
+| `META_TEST_ACCESS_TOKEN` | Token da Cloud API para responder pelo número de teste. Manter somente no ambiente local. |
+| `META_TEST_PHONE_NUMBER_ID` e `META_TEST_WABA_ID` | IDs do número de teste e da conta WhatsApp Business à qual ele pertence. As três variáveis de teste juntas habilitam a resposta automática. |
 | `POC_USER` e `POC_PASSWORD` | Usuário e senha de acesso à tela do piloto por autenticação HTTP Basic. |
 | `HOST` e `PORT` | Endereço e porta internos. Os padrões são `127.0.0.1` e `3000`. |
 
 Com ngrok, o túnel encaminha a origem HTTPS para a porta local do serviço e preserva o corpo das requisições. Configure os logs de acesso para omitir a query, os cabeçalhos de autenticação e o corpo das requisições.
+
+Preserve o diretório local `.test-replies/` entre reinícios. Ele guarda um resumo do ID de cada mensagem antes do envio. Se a confirmação da Cloud API se perder, a reserva impede uma segunda resposta. O log associa a aceitação e a entrega por um resumo do ID da resposta.
 
 ## Configuração no painel Meta
 

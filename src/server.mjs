@@ -2,6 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { connectionPage, deletionStatusPage, loginPage, privacyPage } from "./pages.mjs";
+import { handleTestMessages } from "./whatsapp-test-number.mjs";
 
 function required(name) {
   const value = process.env[name];
@@ -68,12 +69,12 @@ function validDeletionRequest(body) {
   }
 }
 
-async function readBody(request) {
+async function readBody(request, limit = 16 * 1024) {
   const chunks = [];
   let size = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > 16 * 1024) return null;
+    if (size > limit) return null;
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
@@ -143,11 +144,19 @@ async function handle(request, response) {
       return send(200, challenge);
     }
     case "POST /webhook": {
-      const mac = createHmac("sha256", appSecret);
-      for await (const chunk of request) mac.update(chunk);
-      if (!matches(request.headers["x-hub-signature-256"], "sha256=" + mac.digest("hex"))) {
+      const body = await readBody(request, 3 * 1024 * 1024);
+      if (!body) return send(413, "Notificação muito grande.");
+      const signature = createHmac("sha256", appSecret).update(body).digest("hex");
+      if (!matches(request.headers["x-hub-signature-256"], "sha256=" + signature)) {
         return send(403, "Assinatura inválida.");
       }
+      let payload;
+      try {
+        payload = JSON.parse(body.toString("utf8"));
+      } catch {
+        return send(400, "JSON inválido.");
+      }
+      await handleTestMessages(payload);
       return send(200, "OK");
     }
     case "POST /exclusao": {

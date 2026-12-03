@@ -27,7 +27,7 @@ python3 scripts/run-codex-tasks.py
 | T01a | DONE | — | Confirmar acessos | Criar app com caso de uso WhatsApp, selecionar a rota Independent Tech Provider, verificar a empresa e validar envio e recebimento no número de teste da Meta. Registrar App Review e autorização dos pilotos como gates posteriores. | Empresa aprovada pela Meta e mensagem de teste enviada e recebida. App Review fica para depois da demonstração da integração. Autorizações dos dois pilotos ficam para T06. |
 | T01b | DONE | — | Publicar a base | Preparar a tela e o serviço local, configurar o túnel HTTPS do ngrok e verificar no app Meta o webhook, o OAuth e os URLs necessários. | Política e webhook acessíveis por HTTPS. Callback verificado pela Meta. OAuth com HTTPS, SDK JavaScript, domínio e URI autorizados. Tela com botão e estado inicial da conexão. |
 | T02 | BLOCKED | T01a, T01b | Autorizar o número | Confirmar a v5 na conta e abrir o Embedded Signup. Validar a origem do evento e vincular código e sessão ao titular autenticado. [Guia da v5](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-5) | O titular escolhe o número existente. Cancelamento ou erro permitem nova tentativa com a conexão inativa. |
-| T02s | TODO | T01a, T01b | Validar resposta no número de teste | Usar o token e os IDs do número de teste já configurados no ambiente. Responder mensagens recebidas com um texto fixo e deduplicar eventos. | Uma mensagem recebida no número de teste recebe exatamente uma resposta automática; status e reenvios não geram resposta extra. |
+| T02s | BLOCKED | T01a, T01b | Validar resposta no número de teste | Usar o token e os IDs do número de teste já configurados no ambiente. Responder mensagens recebidas com um texto fixo e deduplicar eventos. | Uma mensagem recebida no número de teste recebe exatamente uma resposta automática; status e reenvios não geram resposta extra. |
 | T03 | TODO | T02 | Ativar no servidor | Trocar o código, guardar o token criptografado e fora dos logs. Vincular portfólio, conta de mensagens e número à empresa. Inscrever o app nos webhooks da conta. Registrar o número apenas no fluxo padrão, quando exigido. | A conexão só aparece como ativa após validar permissões, inscrição, número e pagamento aplicável. |
 | T04a | TODO | T03 | Enviar uma resposta fixa | Identificar o negócio pelo número, deduplicar pelo ID da mensagem recebida e responder pela Cloud API. | O webhook confirma a entrega. Repetir o evento gera zero respostas adicionais. |
 | T04b | TODO | T04a | Assumir pelo celular | Ao receber `smb_message_echoes` de uma resposta humana, pausar apenas aquela conversa. Permitir retomada explícita. | A próxima mensagem fica para o titular. Depois da retomada, uma nova mensagem recebe uma resposta automática. |
@@ -78,6 +78,12 @@ Em loopback, com SDK e dados fictícios, o servidor aceitou o evento de coexist�
 
 1. Ligar as credenciais do número de teste, sem registrar tokens ou números em logs.
 2. Responder a mensagens recebidas com uma resposta fixa e deduplicar pelo ID da mensagem.
-3. Validar uma entrega real no número de teste e registrar o resultado.
+3. Verificar status e reenvios, confirmar uma entrega real no número de teste e registrar a evidência.
 
 Esta tarefa é uma trilha de desenvolvimento com os ativos de teste da Meta. Ela valida a resposta automática e o webhook, mas não substitui a autorização de um número empresarial em T02.
+
+Em 03/12/2026, o webhook passou a responder “Recebemos sua mensagem de teste.” ao remetente de cada mensagem da WABA e do número configurados. A reserva do ID em disco evita duplicatas inclusive após reinício. Se o envio ficar sem confirmação da Meta, a reserva é mantida.
+
+Com a Cloud API simulada, duas notificações simultâneas do mesmo ID produziram um envio. Um replay após recarregar o módulo, um status de entrega e um evento de outro número produziram zero envios adicionais. A Graph API confirmou a inscrição do app na WABA de teste e o campo `messages` ativo no callback servido pelo túnel HTTPS.
+
+**Bloqueio.** O webhook recebeu uma mensagem real. A Meta recusou a resposta com HTTP `400` e código `131030` porque não reconheceu o remetente na lista de destinatários de teste. O replay local dessa recusa gerou zero tentativas adicionais. Os status reais `delivered` e `read` de outra mensagem geraram zero envios. Para comprovar a entrega, o titular precisa verificar o remetente na lista da Meta e enviar uma nova mensagem.

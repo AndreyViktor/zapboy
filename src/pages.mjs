@@ -47,7 +47,9 @@ export const privacyPage = page("Política de privacidade", `
   Essa tela carrega o SDK da Meta, que recebe dados técnicos do navegador, como o endereço IP.</p>
   <p>Ao autorizar o número, o Zapboy guarda em memória por até 30 segundos o código de autorização
   e os identificadores do negócio, das contas e do número, associados ao login do piloto.
-  O servidor verifica as notificações do WhatsApp em memória e descarta seu conteúdo.</p>
+  O servidor verifica as notificações do WhatsApp em memória e descarta seu conteúdo.
+  O número de teste responde automaticamente. O servidor guarda um resumo criptográfico do
+  identificador de cada mensagem para evitar respostas repetidas e conferir a entrega.</p>
   <h2>Exclusão de dados</h2>
   <p>Em Aplicativos e sites nas configurações do Facebook, remova o Zapboy, abra os detalhes
   do aplicativo removido e envie o pedido de exclusão. A Meta recebe um código de confirmação e
