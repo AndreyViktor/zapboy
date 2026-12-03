@@ -29,7 +29,7 @@ Na **T03r**, após a liberação da Meta, a coexistência requer sincronização
 
 | Tarefa | Ação mínima | Critério de conclusão |
 |---|---|---|
-| **T05 · Tratar falhas e desligamento** | Tratar cadastro interrompido, falha de pagamento e token revogado. Validar a empresa no servidor e permitir desconexão. | O estado indica a falha e bloqueia envios indevidos. Um titular só acessa sua conexão e conserva o número e a conta após desconectar. |
+| **T05 · Tratar falhas e desligamento** | Simular cadastro interrompido, falha de pagamento e token revogado. Permitir desconexão autenticada e conservar IDs dos ativos. | O estado simulado indica a falha e bloqueia envios. Um titular só altera sua conexão; os ativos permanecem após desconectar. A validação real fica para T03r/T06. |
 | **T06 · Conduzir os pilotos externos** | Após T03r, observar os dois titulares, usando o número novo como controle. Enviar 10 textos a cada negócio com a automação ativa. Testar as falhas de T05, deixando revogação e desconexão por último. | Evidências anonimizadas registram resultados, etapas automáticas e manuais, ajuda da equipe, tempos e limitações no celular. |
 
 A meta secundária é **até 10 minutos por titular elegível**, do clique à conexão ativa, descontando as esperas externas registradas.

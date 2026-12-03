@@ -30,6 +30,8 @@ Hipótese: o Embedded Signup oficial permite que a plataforma automatize as etap
 
 ## 4. Implementação e sequência
 
+Enquanto o App Review estiver pendente, preparar e verificar a integração com respostas simuladas. Não declarar conexão empresarial ativa nem executar pilotos reais antes da T03r.
+
 ### T01 — Preparar a integração
 
 Configurar o aplicativo, HTTPS, webhook (desafio de verificação e validação de assinatura), permissões, logs e fluxo de login. Usar Embedded Signup v5, documentado em 20/10/2026; confirmar disponibilidade na conta e fixar uma versão suportada da Graph API \[1–3\].
@@ -38,19 +40,23 @@ Configurar o aplicativo, HTTPS, webhook (desafio de verificação e validação 
 
 O titular autentica sua conta Meta, aceita os termos, seleciona ou cria um portfólio e confirma o número. O front recebe o código de autorização e o evento de sessão; valida origem e vincula a sessão ao usuário. Tratar cancelamento e erro sem marcar conexão ativa.
 
-### T03 — Finalizar no servidor
+### T03 — Preparar ativação no servidor (sandbox)
+
+Isolar troca de código, validação de permissões e ativos, armazenamento de credenciais e inscrição de webhook atrás de uma integração substituível. Exercitar sucesso e falhas com valores fictícios, mantendo o estado inativo quando algo não conferir.
+
+### T03r — Validar ativação real após a Meta
 
 Trocar o código por token de negócio no servidor; verificar escopo e ativos. Persistir business_id, phone_number_id, messaging_account_ids e is_on_biz_app, com primary_waac_ids quando disponíveis. A versão 5 substitui waba_id no evento de sessão; armazenar IDs sem confundir portfólio, conta e número.
 
 Registrar o número somente no fluxo Cloud API padrão, quando exigido; na coexistência ele já está registrado. Inscrever o app nos webhooks da conta de mensagens. Verificar pagamento, elegibilidade e situação do número antes de ativar. O cliente pode precisar inserir a forma de pagamento \[1–3\].
 
-### T04 — Validar mensagens e coexistência
+### T04 — Implementar mensagens e coexistência
 
-Receber mensagem de um número de teste; responder via Cloud API; confirmar entrega por webhook. Enviar resposta manual no WhatsApp Business do celular; processar smb_message_echoes e suspender o bot naquela conversa. Não importar histórico por padrão. Testar retomada explícita e evitar respostas duplicadas.
+Implementar resposta fixa, deduplicação e handoff por conversa atrás da integração substituível. Verificar com eventos simulados enquanto T03r estiver pendente; confirmar entrega real e uso no celular depois da liberação da Meta. Não importar histórico por padrão.
 
 ### T05 — Robustez e desligamento
 
-Verificar assinatura, deduplicar pelo ID da mensagem, validar tenant no servidor, criptografar tokens e nunca registrá-los em logs. Simular token revogado, erro de pagamento, webhook repetido, conexão interrompida e desconexão. Desativar o bot sem excluir os ativos do cliente.
+Simular token revogado, erro de pagamento, webhook repetido, cadastro interrompido e desconexão. Desativar o bot sem excluir os ativos do cliente. A validação de credenciais e ativos reais continua em T03r.
 
 ## 5. Plano de testes e decisão
 
