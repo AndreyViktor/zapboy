@@ -11,25 +11,30 @@ Iniciar T01a e T01b em paralelo. Usar contas de teste enquanto a Meta avalia o a
 | **T01a · Confirmar acessos** | Conferir app, portfólio e qualificação como Tech Provider ou Solution Partner. Iniciar a verificação da empresa e solicitar no App Review o acesso avançado a `whatsapp_business_management` e `whatsapp_business_messaging` assim que houver demonstração. | Pendências identificadas e dois pilotos externos autorizados pelos titulares, um com número existente elegível e não crítico, outro com número novo. |
 | **T01b · Publicar a base** | Configurar Facebook Login for Business e fixar a versão da Graph API. Publicar em HTTPS a tela de login e conexão, a política de privacidade, o callback de exclusão e o webhook. | O usuário vê o botão **Conectar WhatsApp** e o estado da conexão. Webhook verificado pela Meta, assinatura inválida rejeitada e configuração documentada. |
 
-## 2. Preparar o fluxo enquanto a Meta analisa o app
+## 2. Validar em ambientes oficiais de teste
 
-O Embedded Signup do número empresarial está bloqueado pelo erro `3441107` até a Meta liberar o app. Manter essa validação como pendência externa e avançar o código com respostas simuladas. Não marcar conexão real como validada.
+Development Mode restringe quem usa o app. O Embedded Signup Sandbox gera ativos próprios e um código trocável por token. A Cloud API oferece um número de teste para validar a comunicação com destinatários cadastrados. O passo a passo fica na [base](docs/base-whatsapp.md#validar-com-a-meta).
 
 | Tarefa | Ação mínima | Critério de conclusão |
 |---|---|---|
-| **T02 · Autorizar o número** | Confirmar a v5 na conta e abrir o Embedded Signup. Validar a origem do evento e vincular código e sessão ao titular autenticado. [Guia da v5](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-5) | O titular escolhe o número existente. Cancelamento ou erro permitem nova tentativa com a conexão inativa. |
-| **T03 · Preparar ativação no servidor (sandbox)** | Isolar a troca de código, validação de ativos, credenciais e inscrição de webhook atrás de uma integração substituível. Implementar e verificar sucesso e falhas com respostas simuladas, sem usar credenciais reais. | A conexão simulada só fica pronta com permissões e ativos válidos; falhas mantêm estado inativo e segredos não aparecem nos logs. |
-| **T04a · Enviar uma resposta fixa** | Identificar o negócio pelo número, deduplicar pelo ID da mensagem recebida e responder pela integração substituível. Verificar com API simulada. | Resposta simulada aceita; replay gera zero envios adicionais. |
-| **T04b · Assumir pelo celular** | Implementar pausa e retomada por conversa ao receber `smb_message_echoes`; verificar com eventos simulados. Validar uso no celular após T03r. | Evento humano pausa a resposta automática apenas naquela conversa; retomada explícita permite nova resposta simulada. |
-| **T03r · Validar ativação real após a Meta** | Após a liberação do App Review, trocar código real, vincular portfólio, conta e número, inscrever webhooks e verificar pagamento/elegibilidade. | O número empresarial real fica ativo somente após validação da Graph API e dos requisitos da Meta. |
+| **T02s · Validar a comunicação** | Usar a WABA e o número de teste da Cloud API. | Mensagem real recebida pelo webhook, resposta entregue e correlação de status. |
+| **T03 e T03s · Ligar a ativação** | Reutilizar o cadastro v5 e verificar o token, as permissões e o vínculo do número. Persistir a autorização por titular e tentar inscrever o webhook. | Rejeições mantêm o envio desabilitado e a autorização validada permanece no servidor após reinício. |
+| **T02d · Validar o onboarding oficial** | Resgatar o sandbox e concluir a autorização pelo Zapboy com a conta de desenvolvedor que o resgatou. Tentar comunicação com os mesmos ativos. | Evidência da autorização e do resultado da inscrição. Se o ciclo de mensagens depender de outro número de teste, registrar os pares usados. |
+| **T04a, T04b e T05 · Cobrir resposta e recuperação** | Verificar resposta fixa, replay, desconexão, erros e pausa por conversa. | Os testes locais cobrem as falhas e a lógica de atendimento humano. T06 comprova coexistência com o celular. |
+
+## 3. Validar com titulares externos após a liberação
+
+| Tarefa | Ação mínima | Critério de conclusão |
+|---|---|---|
+| **T02 · Autorizar o número empresarial existente** | Retomar o Embedded Signup v5 com um titular externo e um número elegível. | A Meta aceita a seleção do número. Cancelamento ou erro permitem nova tentativa. |
+| **T03r · Validar ativação comercial** | Vincular portfólio, conta e número, confirmar inscrição, pagamento e elegibilidade e registrar o número Cloud API padrão quando exigido. | A conexão comercial só fica ativa quando todos os requisitos aplicáveis forem cumpridos. |
 
 Na **T03r**, após a liberação da Meta, a coexistência requer sincronização de contatos e histórico em até 24 horas. O titular recusa compartilhar o histórico no piloto. A plataforma solicita a sincronização e guarda apenas o resultado. [Guia de coexistência da Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users/#synchronizing-whatsapp-business-app-data)
 
-## 3. Testar os dois negócios e decidir
+### Testar os dois negócios e decidir
 
 | Tarefa | Ação mínima | Critério de conclusão |
 |---|---|---|
-| **T05 · Tratar falhas e desligamento** | Simular cadastro interrompido, falha de pagamento e token revogado. Permitir desconexão autenticada e conservar IDs dos ativos. | O estado simulado indica a falha e bloqueia envios. Um titular só altera sua conexão; os ativos permanecem após desconectar. A validação real fica para T03r/T06. |
 | **T06 · Conduzir os pilotos externos** | Após T03r, observar os dois titulares, usando o número novo como controle. Enviar 10 textos a cada negócio com a automação ativa. Testar as falhas de T05, deixando revogação e desconexão por último. | Evidências anonimizadas registram resultados, etapas automáticas e manuais, ajuda da equipe, tempos e limitações no celular. |
 
 A meta secundária é **até 10 minutos por titular elegível**, do clique à conexão ativa, descontando as esperas externas registradas.

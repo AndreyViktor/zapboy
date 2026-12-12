@@ -2,7 +2,7 @@
 
 PROJETO  /  WHATSAPP PARA PEQUENOS NEGÓCIOS
 
-*Especificação técnica • v0.1 • Pré-implementação*
+*Especificação técnica • v0.2*
 
 ## 1. Hipótese e objetivo
 
@@ -30,7 +30,7 @@ Hipótese: o Embedded Signup oficial permite que a plataforma automatize as etap
 
 ## 4. Implementação e sequência
 
-Enquanto o App Review estiver pendente, preparar e verificar a integração com respostas simuladas. Não declarar conexão empresarial ativa nem executar pilotos reais antes da T03r.
+Enquanto o App Review estiver pendente, validar a integração real em dois ambientes oficiais. Usar o Embedded Signup Sandbox para autorização, troca do código e vínculo de ativos. Tentar o ciclo de mensagens com os ativos de sandbox e usar separadamente o número de teste da Cloud API quando necessário. Registrar por ativo a evidência de cada etapa. O App Review segue em paralelo e condiciona a validação com clientes externos.
 
 ### T01 — Preparar a integração
 
@@ -40,9 +40,9 @@ Configurar o aplicativo, HTTPS, webhook (desafio de verificação e validação 
 
 O titular autentica sua conta Meta, aceita os termos, seleciona ou cria um portfólio e confirma o número. O front recebe o código de autorização e o evento de sessão; valida origem e vincula a sessão ao usuário. Tratar cancelamento e erro sem marcar conexão ativa.
 
-### T03 — Preparar ativação no servidor (sandbox)
+### T03 e T03s — Preparar ativação no servidor
 
-Isolar troca de código, validação de permissões e ativos, armazenamento de credenciais e inscrição de webhook atrás de uma integração substituível. Exercitar sucesso e falhas com valores fictícios, mantendo o estado inativo quando algo não conferir.
+Reutilizar a interface de ativação para trocar o código, confirmar permissões e vínculo do número à conta no sandbox oficial, armazenar a autorização por titular e tentar a inscrição do webhook. Usar o adaptador simulado em verificações locais. A validação autenticada no painel e no Zapboy é acompanhada em T02d.
 
 ### T03r — Validar ativação real após a Meta
 
@@ -52,13 +52,17 @@ Registrar o número somente no fluxo Cloud API padrão, quando exigido; na coexi
 
 ### T04 — Implementar mensagens e coexistência
 
-Implementar resposta fixa, deduplicação e handoff por conversa atrás da integração substituível. Verificar com eventos simulados enquanto T03r estiver pendente; confirmar entrega real e uso no celular depois da liberação da Meta. Não importar histórico por padrão.
+Usar a resposta fixa, a deduplicação e o roteamento por conta e número no ambiente oficial de teste. Conferir os estados de envio e entrega pelos webhooks. Verificar o controle de pausa e retomada com eventos simulados e confirmar o uso no celular em T06. Manter a importação de histórico desabilitada por padrão.
 
 ### T05 — Robustez e desligamento
 
 Simular token revogado, erro de pagamento, webhook repetido, cadastro interrompido e desconexão. Desativar o bot sem excluir os ativos do cliente. A validação de credenciais e ativos reais continua em T03r.
 
 ## 5. Plano de testes e decisão
+
+A validação técnica em teste exige onboarding no sandbox oficial, troca e armazenamento da autorização, envio e recebimento reais, resposta fixa do Zapboy e status correspondente. Registrar o resultado das verificações locais e as limitações. Se os ativos forem diferentes, registrar as duas evidências separadamente e reservar a validação ponta a ponta no mesmo número para o ambiente que a suportar.
+
+### Pilotos externos
 
 - P0 — Onboarding: executar com número novo e, principalmente, número existente elegível; registrar todas as etapas, tempo e intervenções manuais. Se acesso externo estiver bloqueado, marcar como pendente, não aprovado.
 
@@ -74,9 +78,9 @@ GO: todos os P0 aprovados em contas externas e coexistência funcional; pendênc
 
 ## 6. Entregáveis e esforço
 
-Repositório mínimo, instruções de configuração, registros de testes anonimizados, matriz de etapas automáticas/manuais, relatório de limitações e decisão GO/PIVOT/NO-GO. Estimativa: 5–10 dias úteis de engenharia, sem contar espera por acessos, revisão ou verificação da Meta. Nenhum teste executado até esta versão.
+Repositório mínimo, instruções de configuração, registros de testes anonimizados, matriz de etapas automáticas/manuais, relatório de limitações e decisão GO/PIVOT/NO-GO. Estimativa: 5–10 dias úteis de engenharia, sem contar espera por acessos, revisão ou verificação da Meta. O [backlog](docs/TASKS.md#progresso) reúne as evidências de execução.
 
-### Referências oficiais consultadas em 01/12/2026
+### Referências oficiais consultadas em 12/12/2026
 
 \[1\] Meta — Embedded Signup: https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/overview
 
@@ -88,6 +92,4 @@ Repositório mínimo, instruções de configuração, registros de testes anonim
 
 \[5\] Meta — App Review: https://developers.facebook.com/docs/whatsapp/solution-providers/app-review/sample-submission/
 
----
-
-01 DEZ 2026  •  DOCUMENTO DE VALIDAÇÃO
+\[6\] Meta — Cloud API de teste: https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started

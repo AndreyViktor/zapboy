@@ -47,6 +47,7 @@ disconnectForm?.addEventListener("submit", async (event) => {
   }
 });
 const sandboxSignup = connect?.dataset.sandboxSignup;
+const officialSandbox = connect?.dataset.officialSandbox === "true";
 let waiting = false;
 let code;
 let session;
@@ -62,7 +63,7 @@ function finish(message) {
 }
 
 // Cada nova tentativa recebe os callbacks da Meta na sua própria aba.
-retry.addEventListener("click", () => finish("Nova tentativa aberta em outra aba."));
+retry?.addEventListener("click", () => finish("Nova tentativa aberta em outra aba."));
 
 async function collect() {
   if (!code || !session) {
@@ -73,6 +74,7 @@ async function collect() {
 
   waiting = false;
   clearTimeout(timeout);
+  notice.textContent = "Validando a autorização.";
   const existingNumber = session.data?.is_on_biz_app === true;
   const body = JSON.stringify({ attemptId: connect.dataset.attemptId, code, session });
   code = undefined;
@@ -84,12 +86,14 @@ async function collect() {
       body,
     });
     if (!result.ok) throw new Error();
-    if (sandboxSignup) return window.location.reload();
+    if (sandboxSignup || officialSandbox) return window.location.reload();
     finish(existingNumber
       ? "Autorização do número existente recebida. A conexão aguarda ativação."
       : "Autorização do número recebida. A conexão aguarda ativação.");
   } catch {
-    finish(sandboxSignup ? "Não foi possível ativar a conexão simulada." : "Não foi possível registrar a autorização.");
+    finish(sandboxSignup ? "Não foi possível ativar a conexão simulada."
+      : officialSandbox ? "Não foi possível validar a conta de sandbox. Confira o portfólio e as permissões na Meta."
+      : "Não foi possível registrar a autorização.");
   }
 }
 
@@ -116,7 +120,7 @@ window.addEventListener("message", (event) => {
 
 window.fbAsyncInit = () => {
   try {
-    FB.init({ appId: connect.dataset.appId, version: "v27.0", xfbml: false, autoLogAppEvents: false });
+    FB.init({ appId: connect.dataset.appId, version: connect.dataset.graphVersion, xfbml: false, autoLogAppEvents: false });
     connect.disabled = false;
   } catch {
     finish("Não foi possível iniciar o cadastro da Meta.");
@@ -144,7 +148,10 @@ connect?.addEventListener("click", () => {
       config_id: connect.dataset.configId,
       response_type: "code",
       override_default_response_type: true,
-      extras: { version: "v5" },
+      extras: {
+        version: "v5",
+        ...(officialSandbox ? { features: [{ name: "whatsapp_business_app_onboarding", enabled: false }] } : {}),
+      },
     });
   } catch {
     finish("Não foi possível abrir o cadastro da Meta.");

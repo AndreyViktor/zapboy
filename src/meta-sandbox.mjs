@@ -31,15 +31,12 @@ export function createSandboxMeta() {
     exchangeCode(code) {
       return code === sandboxSignup.code ? { access_token: token } : null;
     },
-    inspectAccess(accessToken, phoneNumberId) {
-      if (accessToken !== token || phoneNumberId !== phoneId) return null;
-      return {
-        scopes: ["whatsapp_business_management", "whatsapp_business_messaging"],
-        business_id: businessId,
-        messaging_account_ids: [accountId],
-        primary_waac_ids: [primaryId],
-        phone: { id: phoneId, messaging_account_id: accountId, is_on_biz_app: true },
-      };
+    inspectAccess(accessToken, session) {
+      if (accessToken !== token || session.phone_number_id !== phoneId || session.business_id !== businessId ||
+          session.is_on_biz_app !== true || !session.messaging_account_ids.length ||
+          !session.messaging_account_ids.every((id) => id === accountId) ||
+          !session.primary_waac_ids.every((id) => id === primaryId)) return null;
+      return { messagingAccountId: accountId };
     },
     subscribeWebhook(accessToken, messagingAccountId) {
       return { success: accessToken === token && messagingAccountId === accountId };

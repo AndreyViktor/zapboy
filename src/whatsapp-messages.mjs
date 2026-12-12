@@ -21,6 +21,7 @@ async function reply(message, meta, connection, receipts) {
     throw error;
   }
 
+  console.info("Mensagem de teste recebida", digest(message.id).slice(0, 16));
   // A reserva sobrevive a um timeout ou reinício após a Meta ter aceitado o envio.
   let response;
   try {
@@ -38,16 +39,22 @@ async function reply(message, meta, connection, receipts) {
     const failure = await response.json().catch(() => null);
     const code = failure?.error?.code;
     console.error("Falha no envio da resposta. HTTP", response.status, "Graph", Number.isInteger(code) ? code : "-");
+    if (code === 190) await meta.invalidateConnection?.(connection);
     // A recusa de um destinatário fora da lista de teste é definitiva para esta mensagem.
     if (code === 131030) return;
     if (response.status >= 400 && response.status < 500) await unlink(receipt);
     throw new Error("Falha no envio da resposta.");
   }
-  const result = await response.json();
-  console.info("Resposta automática aceita", digest(result.messages[0].id).slice(0, 16));
+  const result = await response.json().catch(() => null);
+  const id = result?.messages?.[0]?.id;
+  if (typeof id !== "string" || !id) {
+    console.error("Envio sem confirmação. Reserva preservada.");
+    return;
+  }
+  console.info("Resposta automática aceita", digest(id).slice(0, 16));
 }
 
-export async function handleMessages(payload, meta, legacyTestReceipts) {
+export async function handleMessages(payload, meta) {
   if (payload?.object !== "whatsapp_business_account") return;
   for (const entry of payload.entry ?? []) {
     for (const change of entry?.changes ?? []) {
@@ -55,7 +62,7 @@ export async function handleMessages(payload, meta, legacyTestReceipts) {
       if (!(["messages", "smb_message_echoes"].includes(change?.field)) || !value?.metadata?.phone_number_id) continue;
       const connection = await meta.findConnection(value.metadata.phone_number_id, entry.id);
       if (!connection) continue;
-      const receipts = legacyTestReceipts ?? new URL(digest(connection.phone_number_id) + "/", sandboxReceipts);
+      const receipts = connection.receipts ?? new URL(digest(connection.phone_number_id) + "/", sandboxReceipts);
       if (change.field === "smb_message_echoes") {
         for (const echo of value.message_echoes ?? []) {
           if (typeof echo?.id === "string" && typeof echo.to === "string") {
@@ -65,7 +72,7 @@ export async function handleMessages(payload, meta, legacyTestReceipts) {
         continue;
       }
       for (const status of value.statuses ?? []) {
-        if (["delivered", "read", "failed"].includes(status?.status) && typeof status.id === "string") {
+        if (["sent", "delivered", "read", "failed"].includes(status?.status) && typeof status.id === "string") {
           console.info("Status da resposta", status.status, digest(status.id).slice(0, 16));
         }
       }

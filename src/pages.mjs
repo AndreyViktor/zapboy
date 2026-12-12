@@ -29,14 +29,26 @@ export const loginPage = page("Acesso ao Zapboy", `
   <p>Entre com as credenciais do piloto para ver a conexão do WhatsApp.</p>
   <a class="action" href="/conexao">Entrar</a>`);
 
-export function connectionPage(appId, configId, attemptId, { sandboxSignup, ready, status = "inactive", sandboxEnabled = false } = {}) {
+export function connectionPage(appId, configId, attemptId, {
+  sandboxSignup, ready, status = "inactive", sandboxEnabled = false, officialSandbox = false,
+  apiTestConfigured = false, graphVersion,
+} = {}) {
   const title = "Conexão do WhatsApp";
   const labels = {
     inactive: "Inativa", ready: "Pronta (simulada)", interrupted: "Cadastro interrompido",
     payment_failed: "Falha de pagamento (simulada)", token_revoked: "Token revogado (simulado)",
     disconnected: "Desconectada",
+    sandbox_connected: "Sandbox Meta autorizado · webhook inscrito",
+    sandbox_onboarded: "Sandbox Meta autorizado · inscrição do webhook pendente",
+    sandbox_expired: "Autorização do sandbox expirada",
   };
-  const state = `<p>Estado da conexão: <strong>${labels[status] ?? "Inativa"}</strong></p>`;
+  const state = `<p>Estado da conexão: <strong>${labels[status] ?? "Inativa"}</strong></p>
+    ${apiTestConfigured ? "<p>Número de teste da Cloud API configurado para este piloto.</p>" : ""}`;
+  const disconnect = `<form id="disconnect-connection">
+      <button type="submit">Desconectar</button>
+      <p id="disconnect-status" role="status"></p>
+    </form>`;
+  if (ready && officialSandbox) return page(title, `${state}${disconnect}<script defer src="/signup.js"></script>`);
   if (ready) return page(title, `${state}
     <form id="resume-conversation">
       <label for="recipient">Número da conversa atendida pelo celular</label>
@@ -44,10 +56,7 @@ export function connectionPage(appId, configId, attemptId, { sandboxSignup, read
       <button type="submit">Retomar automação</button>
       <p id="resume-status" role="status"></p>
     </form>
-    <form id="disconnect-connection">
-      <button type="submit">Desconectar</button>
-      <p id="disconnect-status" role="status"></p>
-    </form>
+    ${disconnect}
     <form id="simulate-failure">
       <label for="failure-scenario">Simular falha</label>
       <select id="failure-scenario" name="scenario">
@@ -60,12 +69,15 @@ export function connectionPage(appId, configId, attemptId, { sandboxSignup, read
     <script defer src="/signup.js"></script>`);
   const sample = sandboxSignup ? `data-sandbox-signup='${JSON.stringify(sandboxSignup)}'` : "";
   const instructions = sandboxSignup ? "A simulação usa um número fictício."
+    : officialSandbox ? "Entre na Meta com a conta de desenvolvedor que resgatou o sandbox e selecione os ativos de teste."
     : "Na janela da Meta, escolha conectar o número que você já usa no WhatsApp Business.";
   const sdk = sandboxSignup ? "" : '<script defer id="meta-sdk" crossorigin="anonymous" src="https://connect.facebook.net/pt_BR/sdk.js"></script>';
   return page(title, `
     ${state}
+    ${["sandbox_onboarded", "sandbox_expired"].includes(status) ? disconnect : ""}
     <button class="action" id="connect" type="button" disabled
-      data-app-id="${appId}" data-config-id="${configId}" data-attempt-id="${attemptId}" ${sample}>${sandboxSignup ? "Simular ativação" : "Conectar WhatsApp"}</button>
+      data-app-id="${appId}" data-config-id="${configId}" data-attempt-id="${attemptId}"
+      data-graph-version="${graphVersion}" data-official-sandbox="${officialSandbox}" ${sample}>${sandboxSignup ? "Simular ativação" : "Conectar WhatsApp"}</button>
     ${attemptId ? `
     <p id="signup-status" role="status">${instructions}</p>
     <a href="/conexao" id="retry" target="_blank" rel="noopener" hidden>Tentar novamente</a>
@@ -83,8 +95,9 @@ export function connectionPage(appId, configId, attemptId, { sandboxSignup, read
 export const privacyPage = page("Política de privacidade", `
   <p>O Zapboy usa as credenciais do piloto para controlar o acesso à tela de conexão.
   Essa tela carrega o SDK da Meta, que recebe dados técnicos do navegador, como o endereço IP.</p>
-  <p>Ao autorizar o número, o Zapboy guarda em memória por até 30 segundos o código de autorização
-  e os identificadores do negócio, das contas e do número, associados ao login do piloto.
+  <p>O servidor usa o código de autorização durante a troca com a Meta. Ao autorizar a conta de
+  sandbox, o Zapboy guarda o token e os identificadores de teste de forma criptografada no servidor,
+  vinculados ao login do piloto. Desconectar na tela de conexão remove o token local.
   O servidor verifica as notificações do WhatsApp em memória e descarta seu conteúdo.
   O número de teste responde automaticamente. O servidor guarda um resumo criptográfico do
   identificador de cada mensagem para evitar respostas repetidas e conferir a entrega.</p>
@@ -96,5 +109,5 @@ export const privacyPage = page("Política de privacidade", `
 export function deletionStatusPage(code) {
   return page("Pedido de exclusão recebido", `
     <p>Código de confirmação: <strong>${code}</strong></p>
-    <p>Os dados temporários de autorização expiram em até 30 segundos.</p>`);
+    <p>Para remover o token local do piloto, use Desconectar na tela de conexão.</p>`);
 }

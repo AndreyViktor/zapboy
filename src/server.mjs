@@ -1,11 +1,13 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { fileURLToPath } from "node:url";
+import { createMetaGraph } from "./meta-graph.mjs";
 import { createSandboxMeta, sandboxSignup } from "./meta-sandbox.mjs";
+import { createMetaSignupSandbox } from "./meta-signup-sandbox.mjs";
 import { connectionPage, deletionStatusPage, loginPage, privacyPage } from "./pages.mjs";
 import { activateConnection } from "./whatsapp-activation.mjs";
 import { handleMessages } from "./whatsapp-messages.mjs";
-import { handleTestMessages } from "./whatsapp-test-number.mjs";
 
 function required(name) {
   const value = process.env[name];
@@ -20,6 +22,8 @@ if ((!localHttp && origin.protocol !== "https:") || origin.href !== origin.origi
 }
 const appId = required("META_APP_ID");
 if (!/^\d+$/.test(appId)) throw new Error("META_APP_ID deve ser numérico.");
+const graphVersion = process.env.META_GRAPH_VERSION ?? "v27.0";
+if (!/^v\d+\.\d+$/.test(graphVersion)) throw new Error("META_GRAPH_VERSION deve ter o formato vN.N.");
 const configId = /^\d+$/.test(process.env.META_CONFIG_ID ?? "") ? process.env.META_CONFIG_ID : "";
 const appSecret = required("META_APP_SECRET");
 const verifyToken = required("WEBHOOK_VERIFY_TOKEN");
@@ -29,6 +33,47 @@ const receiptKey = createHmac("sha256", appSecret).update("zapboy:recibo-de-excl
 const signupScript = readFileSync(new URL("./signup.js", import.meta.url), "utf8");
 const attempts = new Map();
 const sandboxMeta = process.env.META_ACTIVATION_SANDBOX === "1" ? createSandboxMeta() : null;
+const graph = createMetaGraph({ appId, appSecret, version: graphVersion });
+const signupAccountId = process.env.META_SIGNUP_SANDBOX_WABA_ID;
+const signupBusinessId = process.env.META_SIGNUP_SANDBOX_BUSINESS_ID;
+if ((signupAccountId || signupBusinessId) &&
+    (!/^\d+$/.test(signupAccountId) || !/^\d+$/.test(signupBusinessId) || !configId)) {
+  throw new Error("Configure META_CONFIG_ID e os IDs numéricos da WABA e do portfólio do Embedded Signup Sandbox.");
+}
+const officialSandbox = signupAccountId ? createMetaSignupSandbox(graph, {
+  appId, appSecret, accountId: signupAccountId, businessId: signupBusinessId,
+  directory: process.env.META_CONNECTIONS_DIR ?? fileURLToPath(new URL("../.meta-connections/", import.meta.url)),
+}) : null;
+const testToken = process.env.META_TEST_ACCESS_TOKEN;
+const testPhoneId = process.env.META_TEST_PHONE_NUMBER_ID;
+const testAccountId = process.env.META_TEST_WABA_ID;
+if ((testToken || testPhoneId || testAccountId) &&
+    !(testToken && /^\d+$/.test(testPhoneId) && /^\d+$/.test(testAccountId))) {
+  throw new Error("Configure o token, o ID do número e o ID da WABA de teste juntos.");
+}
+if (sandboxMeta && (officialSandbox || testToken)) {
+  throw new Error("O modo simulado deve ser executado em uma instância separada dos testes da Meta.");
+}
+const testConnection = testToken && {
+  owner: pilotUser, accessToken: testToken, phone_number_id: testPhoneId,
+  receipts: new URL("../.test-replies/", import.meta.url),
+};
+const testMessaging = {
+  findConnection(phoneNumberId, messagingAccountId) {
+    if (officialSandbox && messagingAccountId === signupAccountId) {
+      return officialSandbox.findConnection(pilotUser, phoneNumberId, messagingAccountId);
+    }
+    return testConnection && phoneNumberId === testPhoneId && messagingAccountId === testAccountId
+      ? testConnection : null;
+  },
+  sendMessage: graph.sendMessage,
+  invalidateConnection(connection) {
+    if (connection.messaging_account_id === signupAccountId) {
+      officialSandbox?.disconnect(pilotUser, connection.accessToken);
+    }
+  },
+};
+const activations = new Set();
 
 function matches(actual, expected) {
   const left = Buffer.from(actual ?? "");
@@ -36,10 +81,9 @@ function matches(actual, expected) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-function storeAttempt(id, value, lifetime) {
-  clearTimeout(attempts.get(id)?.timer);
-  const timer = setTimeout(() => attempts.delete(id), lifetime).unref();
-  attempts.set(id, { ...value, timer });
+function storeAttempt(id, owner) {
+  const timer = setTimeout(() => attempts.delete(id), 30 * 60_000).unref();
+  attempts.set(id, { owner, timer });
 }
 
 function signupSession(message) {
@@ -104,12 +148,14 @@ async function handle(request, response) {
       return send(401, "Entre com as credenciais do piloto.");
     }
     if (request.method === "GET") {
-      const ready = sandboxMeta?.isReady(owner) ?? false;
+      const status = sandboxMeta?.getStatus(owner) ?? officialSandbox?.getStatus(owner) ?? "inactive";
+      const ready = status === "ready" || status === "sandbox_connected";
       const id = !ready && (sandboxMeta || configId) ? randomBytes(24).toString("hex") : "";
-      if (id) storeAttempt(id, { owner }, 30 * 60_000);
+      if (id) storeAttempt(id, owner);
       const html = connectionPage(appId, configId, id, {
         sandboxSignup: sandboxMeta && sandboxSignup, ready,
-        status: sandboxMeta?.getStatus(owner) ?? "inactive", sandboxEnabled: Boolean(sandboxMeta),
+        status, sandboxEnabled: Boolean(sandboxMeta), officialSandbox: Boolean(officialSandbox), graphVersion,
+        apiTestConfigured: Boolean(testConnection && testAccountId !== signupAccountId),
       });
       return send(200, html, "text/html");
     }
@@ -127,18 +173,31 @@ async function handle(request, response) {
         return send(400, "JSON inválido.");
       }
       const attempt = attempts.get(payload?.attemptId);
-      if (!attempt || attempt.owner !== owner || attempt.code) return send(409, "Inicie uma nova tentativa.");
+      if (!attempt || attempt.owner !== owner) return send(409, "Inicie uma nova tentativa.");
       const session = signupSession(payload.session);
       if (!session || typeof payload.code !== "string" || !payload.code.trim()) {
         return send(400, "Autorização incompleta.");
       }
-      if (sandboxMeta) {
-        clearTimeout(attempt.timer);
-        attempts.delete(payload.attemptId);
-        const ready = await activateConnection(sandboxMeta, owner, payload.code, session);
-        if (!ready) return send(422, "Ativação simulada recusada.");
-      } else {
-        storeAttempt(payload.attemptId, { owner, code: payload.code, session }, 30_000);
+      clearTimeout(attempt.timer);
+      attempts.delete(payload.attemptId);
+      const activationMeta = sandboxMeta || officialSandbox;
+      if (!activationMeta) return send(204);
+      if (officialSandbox && !officialSandbox.accepts(session)) {
+        return send(422, "Selecione a conta de sandbox configurada.");
+      }
+      if (activations.has(owner) || officialSandbox?.getStatus(owner) === "sandbox_connected" ||
+          sandboxMeta?.isReady(owner)) {
+        return send(409, "Já há uma autorização em andamento ou ativa.");
+      }
+      activations.add(owner);
+      try {
+        const ready = await activateConnection(activationMeta, owner, payload.code, session, {
+          allowOnboardingOnly: Boolean(officialSandbox),
+        });
+        if (!ready) return send(422, "A autorização e os ativos selecionados não puderam ser validados.");
+        if (officialSandbox) console.info("Onboarding do Embedded Signup Sandbox autorizado.");
+      } finally {
+        activations.delete(owner);
       }
       return send(204);
     }
@@ -185,10 +244,12 @@ async function handle(request, response) {
     }
     if (request.method !== "POST") return send(405, "Método não permitido.");
     if (request.headers.origin !== origin.origin) return send(403, "Origem inválida.");
-    if (!sandboxMeta) return send(503, "Esta ação está disponível apenas no sandbox.");
     if (pathname === "/conexao/desconectar") {
-      return sandboxMeta.disconnect(owner) ? send(204, "") : send(409, "Não há conexão ativa para desconectar.");
+      if (activations.has(owner)) return send(409, "Aguarde o término da autorização.");
+      const connectionMeta = sandboxMeta || officialSandbox;
+      return connectionMeta?.disconnect(owner) ? send(204, "") : send(409, "Não há conexão ativa para desconectar.");
     }
+    if (!sandboxMeta) return send(503, "Esta ação requer a instância simulada.");
     if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
       return send(415, "Envie os dados como JSON.");
     }
@@ -234,8 +295,7 @@ async function handle(request, response) {
       } catch {
         return send(400, "JSON inválido.");
       }
-      if (sandboxMeta) await handleMessages(payload, sandboxMeta);
-      else await handleTestMessages(payload);
+      await handleMessages(payload, sandboxMeta || testMessaging);
       return send(200, "OK");
     }
     case "POST /exclusao": {
